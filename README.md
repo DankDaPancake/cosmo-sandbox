@@ -1,5 +1,9 @@
 # Cosmo Sandbox
 
+> **Experimental · Thử nghiệm giới hạn của Astra 6.3**
+>
+> Astra 6.3 có thể đi xa đến đâu khi xây dựng một trình mô phỏng hấp dẫn 3D trên web? Dự án này kiểm chứng từng bước, từ độ chính xác của quỹ đạo đến khả năng tương tác theo thời gian thực. Các kết quả mô phỏng chỉ phục vụ thử nghiệm và học tập.
+
 Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 0** có trang đổi khoảng cách AU → km, quy ước SI, công cụ phát triển và kiểm thử. Hình hành tinh là minh họa tĩnh bằng CSS. Mô phỏng tương tác bắt đầu ở [The First Orbit](docs/GAME_DESIGN.md).
 
 ## Chạy cục bộ
