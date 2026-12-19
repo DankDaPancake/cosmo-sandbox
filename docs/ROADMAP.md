@@ -9,11 +9,11 @@
 | 4 · Advanced Astrophysics | Nhiệt, mật độ, giới hạn Roche, phân mảnh, sao đôi và thiên thể đặc | Ghi giới hạn và đối chiếu nghiệm chuẩn cho từng mô hình |
 | 5 · Universe Exploration | Sinh hệ sao, thiên hà, LOD và chuyển vùng | Tái tạo theo seed, đo chi phí trước khi thay thuật toán |
 
-## Việc kế tiếp sau Phase 0: The First Orbit
+## Đã triển khai trong Phase 1: The First Orbit
 
 1. Viết kiểm thử hai vật thể và nghiệm giải tích độc lập. Tạo preset theo khối tâm.
 2. Tính gia tốc theo cặp và tích phân KDK. Chạy bài thử năng lượng 100 chu kỳ trước khi kết nối renderer.
 3. Tách thời gian mô phỏng khỏi FPS. Kiểm tra pause, reset, giới hạn bước và phát lại.
 4. Dựng cảnh Three.js, camera, nhãn, vệt, điều khiển vận tốc. Dùng Playwright thử cả ba trường hợp trong [thiết kế](GAME_DESIGN.md).
 
-Các mốc 1–5 là kế hoạch. Chưa có số đo hiệu năng hay kết quả mô phỏng thực nghiệm.
+Các mốc 2–5 là kế hoạch. Đã có dự báo ngắn hạn cho Trái Đất. Phase 2 sẽ mở rộng lựa chọn thiên thể và xử lý va chạm. Chưa đo hiệu năng hệ 100 thiên thể.

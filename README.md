@@ -4,7 +4,15 @@
 >
 > Astra 6.3 có thể đi xa đến đâu khi xây dựng một trình mô phỏng hấp dẫn 3D trên web? Dự án này kiểm chứng từng bước, từ độ chính xác của quỹ đạo đến khả năng tương tác theo thời gian thực. Các kết quả mô phỏng chỉ phục vụ thử nghiệm và học tập.
 
-Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 0** có trang đổi khoảng cách AU → km, quy ước SI, công cụ phát triển và kiểm thử. Hình hành tinh là minh họa tĩnh bằng CSS. Mô phỏng tương tác bắt đầu ở [The First Orbit](docs/GAME_DESIGN.md).
+Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 1 · The First Orbit** mô phỏng chuyển động của hai hoặc ba thiên thể bằng hấp dẫn Newton và Leapfrog KDK. Cần trình duyệt hỗ trợ WebGL2.
+
+## Thí nghiệm đầu tiên
+
+1. Nhấn **Chạy** ở mức **100%** để xem quỹ đạo tròn. Kéo chuột để xoay, cuộn để zoom. Nét liền là vệt đã đi, nét đứt là đường dự báo tính trên bản sao của hệ.
+2. Chọn **80%** hoặc **150%** rồi nhấn **Chạy** để quan sát elip hoặc quỹ đạo thoát. Mỗi lựa chọn tạo lại hệ hai thiên thể, khối lượng sao bằng 1 M☉, ở trạng thái tạm dừng.
+3. Kéo thanh khối lượng sao hoặc thêm hành tinh B để thay đổi hệ ngay tại thời điểm hiện tại. Nút đặt lại khôi phục hệ tròn ban đầu và góc nhìn. Tốc độ thời gian và tùy chọn hiển thị được giữ lại.
+
+Kích thước hiển thị mặc định được phóng đại. Tắt **Phóng đại kích thước** để xem tỷ lệ thật; hành tinh có thể nhỏ hơn một pixel. Mô phỏng dừng khi bước tính không đủ nhỏ cho tiếp cận gần hoặc có nguy cơ va chạm. Xem [giới hạn vật lý](docs/PHYSICS.md).
 
 ## Chạy cục bộ
 
@@ -15,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-Mở địa chỉ Vite in ra. Nhập `0,5` hoặc `0.5` để đổi nửa AU. Dùng một dấu thập phân, không dùng dấu phân nhóm. Kết quả hiển thị tối đa 12 chữ số có nghĩa.
+Mở địa chỉ Vite in ra. Chọn **Đổi đơn vị** và nhập `0,5` hoặc `0.5` để đổi nửa AU sang km.
 
 ## Kiểm tra
 

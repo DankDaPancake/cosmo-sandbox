@@ -1,9 +1,26 @@
 import { auToMetres, EARTH_MASS_KG, G, SOLAR_MASS_KG } from '../core/units'
-import { add, pair, step, type Body, type Vec } from '../physics/gravity'
+import { add, elements, pair, step, type Body, type Vec } from '../physics/gravity'
 
 export const DAY = 86400
 export const H = 2 * Math.PI * Math.sqrt(auToMetres(1) ** 3 / (G * (SOLAR_MASS_KG + EARTH_MASS_KG))) / 4096
 const MAX_STEPS = 128
+
+export function predict(bodies: Lab['bodies']) {
+  const copy = structuredClone(bodies)
+  const path: Vec[] = [copy[1].positionM]
+  const { specificEnergy } = elements(copy)
+  const mu = G * (copy[0].massKg + copy[1].massKg)
+  const period = specificEnergy < 0 ? 2 * Math.PI * mu / (-2 * specificEnergy) ** 1.5 : Infinity
+  const ticks = Math.min(4096, Math.floor(period/H))
+  for (let i = 1; i <= ticks; i++) {
+    try { step(copy, H) } catch (error) {
+      if (error instanceof RangeError) break
+      throw error
+    }
+    if (i % 12 === 0 || i === ticks) path.push(copy[1].positionM)
+  }
+  return path
+}
 
 export class Lab {
   bodies: [Body, Body, ...Body[]] = pair(1)

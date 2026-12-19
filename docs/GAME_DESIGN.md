@@ -1,6 +1,6 @@
 # Cosmo Sandbox — Thiết kế sản phẩm
 
-**Đã duyệt:** Web 3D ưu tiên desktop, trọng tâm là thí nghiệm hấp dẫn. **Mốc hiện tại:** Phase 0, chuẩn bị nền tảng. [Lộ trình](ROADMAP.md) phân biệt mục tiêu với tính năng đã có.
+**Đã duyệt:** Web 3D ưu tiên desktop, trọng tâm là thí nghiệm hấp dẫn. **Mốc hiện tại:** Phase 1, The First Orbit. [Lộ trình](ROADMAP.md) phân biệt mục tiêu với tính năng đã có.
 
 ## Trải nghiệm cốt lõi
 

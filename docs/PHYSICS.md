@@ -13,7 +13,7 @@ Lõi dùng `number` (IEEE 754 binary64), mét, giây, kilogram, radian; vận t�
 
 Tham khảo [JPL — đơn vị thiên văn](https://ssd.jpl.nasa.gov/astro_par.html) và [NIST — G](https://physics.nist.gov/cgi-bin/cuu/Value?bg). Hai khối lượng là giá trị xấp xỉ cho thí nghiệm, không dùng để tái dựng vị trí thực vào một ngày cụ thể. Khi nhập [Horizons](https://ssd.jpl.nasa.gov/horizons/), ghi rõ thời điểm, thang thời gian, tâm, hệ trục và đơn vị của mọi vật thể.
 
-## Đặc tả Phase 1 — chưa triển khai
+## Mô hình Phase 1
 
 Hệ quán tính thuận tay phải, gốc tại khối tâm ban đầu, mặt phẳng XY, +Z hướng lên. Đặt `r = (1 AU, 0, 0)`, `μ = G(M+m)`, `v = (0, f√(μ/|r|), 0)`. Với cả vị trí và vận tốc tương đối, nhân `-m/(M+m)` cho sao và `M/(M+m)` cho hành tinh. Vận tốc tròn khoảng 29,78 km/s. Chu kỳ tham chiếu `T = 2π√(|r|³/μ)`.
 
@@ -21,7 +21,15 @@ Hệ quán tính thuận tay phải, gốc tại khối tâm ban đầu, mặt p
 - Leapfrog KDK: cập nhật mọi vận tốc nửa bước, mọi vị trí một bước, tính lại gia tốc, cập nhật mọi vận tốc nửa bước còn lại. Xóa cache khi sửa hệ.
 - Điều khiển tốc độ bằng số bước cố định. Chỉ cộng thời gian đã tính. Khi vượt ngân sách, báo tốc độ thực tế. Kiểm tra tiếp cận gần và quét va chạm dọc bước; dừng trước bước không an toàn cho đến khi hỗ trợ xử lý. Không chia cho khoảng cách bằng không.
 
-### Tiêu chí nghiệm thu dự kiến
+### Giới hạn khi chạy trên web
+
+Ứng dụng dùng bước cố định T/4096 theo chu kỳ tham chiếu ban đầu; tối đa 128 bước mỗi khung hình. Khi quá tải, bỏ số bước nguyên vượt ngân sách và chỉ cộng thời gian đã tính. Thanh tốc độ chỉ định số ngày mô phỏng mong muốn trên mỗi giây thực. Nếu thay khối lượng sao (0,25–3 M☉), vận tốc và vị trí hiện tại được giữ nguyên. Hành tinh B có 318 khối lượng Trái Đất và được thêm cách sao 1,55 AU theo hướng −X với vận tốc tròn tương đối theo −Y.
+
+Kiểm tra khoảng cách gần nhất trên đoạn trôi tuyến tính của từng cặp. Dừng trước bước nếu hai bán kính chạm nhau, dịch chuyển tương đối vượt 5% khoảng cách gần nhất hoặc bước vượt 5% thời gian động lực `√(r³/μ)` tại đó. Đây là quy tắc phòng ngừa, chưa mô phỏng hợp nhất hay phân mảnh.
+
+### Tiêu chí nghiệm thu và kết quả
+
+Trong `tests/gravity.test.ts`, quỹ đạo tròn chuẩn cho sai số năng lượng tương đối cực đại khoảng `3,54 × 10⁻¹⁰`, phần dư động lượng chuẩn hóa khoảng `2,67 × 10⁻¹⁴`. Chạy `npx vitest run tests/gravity.test.ts --reporter verbose --silent=false` để xem số đo. Các giá trị này chỉ áp dụng cho hệ hai vật thể chuẩn.
 
 1. Hệ cô lập `f = 1`, bước `h = T/1024`. Qua 102 400 bước (100 chu kỳ), lấy cực đại `|E(t)−E(0)|/|E(0)|` ở **mọi** bước, yêu cầu `< 10⁻⁴`. `E` là tổng động năng cộng thế năng `−G mi mj / rij` của từng cặp. Kiểm tra riêng sai lệch pha và hội tụ khi giảm một nửa bước.
 2. Đo `|P(t)−P(0)| / Σ|pi(0)|` để tránh chia cho tổng động lượng ban đầu bằng 0. Tách khoảng đo khi người chơi sửa trạng thái. Va chạm hợp nhất cần bảo toàn khối lượng và động lượng, có thể mất động năng.

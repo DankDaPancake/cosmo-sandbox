@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { Lab, DAY, H } from '../src/simulation/lab'
+import { Lab, DAY, H, predict } from '../src/simulation/lab'
 import { pair, step } from '../src/physics/gravity'
 
 test('frame schedule and warp preserve the same physical ticks', () => {
@@ -59,4 +59,25 @@ test('unsafe step pauses without advancing and reset clears the reason', () => {
   expect(lab.warning).toBeTruthy()
   lab.reset()
   expect(lab.warning).toBe('')
+})
+
+test('prediction stops at one ellipse without mutating live state', () => {
+  const lab = new Lab()
+  lab.configure(0.8)
+  const snapshot = structuredClone(lab.bodies)
+  const points = predict(lab.bodies)
+  expect(points.length).toBeGreaterThan(200)
+  expect(points.length).toBeLessThan(220)
+  expect(lab.bodies).toEqual(snapshot)
+  expect(lab.tick).toBe(0)
+})
+
+test('editing mass changes acceleration without moving the launch point', () => {
+  const lab = new Lab()
+  const original = pair(1)
+  lab.setMass(2)
+  expect(lab.bodies[1]).toEqual(original[1])
+  step(lab.bodies, H)
+  step(original, H)
+  expect(lab.bodies[1].velocityMps[0] / original[1].velocityMps[0]).toBeCloseTo(2, 4)
 })
