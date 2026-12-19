@@ -1,0 +1,27 @@
+# Cosmo Sandbox — Thiết kế sản phẩm
+
+**Đã duyệt:** Web 3D ưu tiên desktop, trọng tâm là thí nghiệm hấp dẫn. **Mốc hiện tại:** Phase 0, chuẩn bị nền tảng. [Lộ trình](ROADMAP.md) phân biệt mục tiêu với tính năng đã có.
+
+## Trải nghiệm cốt lõi
+
+Người chơi đặt một giả thuyết, thay đúng một thông số, chạy thời gian, quan sát rồi đặt lại để so sánh. Câu hỏi đầu tiên: *Điều gì xảy ra nếu một hành tinh đang quay tròn chạy nhanh hơn 50%?* Mỗi thí nghiệm dùng cùng trạng thái ban đầu để người chơi có thể lặp lại.
+
+### The First Orbit — lát cắt đầu tiên của v0.1
+
+1. Mở hệ hai vật thể cô lập ở trạng thái tạm dừng. Một sao và một hành tinh cách nhau 1 AU. Vận tốc tương đối vuông góc với đường nối hai tâm.
+2. Chọn vận tốc tiếp tuyến theo tỷ lệ của vận tốc tròn: **100%** cho quỹ đạo tròn, **80%** cho elip xuất phát tại viễn điểm, **150%** cho quỹ đạo thoát. Không gán sẵn hình dạng đường bay.
+3. Chạy, tạm dừng, thay đổi tốc độ thời gian. Xoay và zoom để quan sát vệt đã đi. Phân biệt vệt lịch sử với quỹ đạo dự báo nếu thêm dự báo về sau.
+4. Đặt lại cả thời gian, trạng thái và vệt cũ trước lần thử kế tiếp. Sau lát cắt này mới mở rộng sang chỉnh khối lượng và thêm thiên thể thứ ba.
+
+## Nguyên tắc
+
+- Kết quả do mô phỏng quyết định. Trình bày rõ đơn vị, mô hình xấp xỉ và giới hạn khi tăng tốc thời gian.
+- Cho phép phóng đại hình ảnh của hành tinh để dễ chọn. Ghi nhãn chế độ và giữ bán kính va chạm theo giá trị vật lý.
+- Thiết kế giao diện, nhận diện và tài nguyên riêng. Ghi nguồn, quyền sử dụng dữ liệu và texture trước khi đưa vào dự án.
+- Tạm hoãn khí hậu, phân mảnh, bề mặt địa hình và thiên hà đến khi kiểm chứng được quỹ đạo.
+
+## Phạm vi Phase 0
+
+Git cục bộ, 9 skill từ bộ GameDev, 5 skill riêng, hướng dẫn cho agent, bộ tài liệu này, môi trường Web 3D và kiểm thử quy ước vật lý. Bản khởi động chỉ cần chứng minh giao diện nạp được và quy ước có thể được kiểm tra. Mô phỏng tương tác thuộc Phase 1.
+
+[Kiến trúc](TECHNICAL_DESIGN.md) · [Vật lý và nghiệm chuẩn](PHYSICS.md) · [Lộ trình](ROADMAP.md)
