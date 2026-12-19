@@ -1,7 +1,8 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeftRight, ChevronDown, Crosshair, Minus, Orbit, Pause, Play, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
-import { auToMetres, SOLAR_MASS_KG } from './core/units'
+import { auToMetres, LIGHT_YEAR_M, SOLAR_MASS_KG } from './core/units'
+import { Universe } from './simulation/universe'
 import { elements } from './physics/gravity'
 import { DAY, H, Lab } from './simulation/lab'
 import { mountScene } from './rendering/scene'
@@ -10,13 +11,14 @@ import './style.css'
 
 const kilometres = new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 12 })
 
-function convertDistance(raw: string): string | null {
+function convertDistance(raw: string, unit:string): number | null {
   const text = raw.trim()
   if (!/^\d+(?:[.,]\d+)?$/.test(text)) return null
   const au = Number(text.replace(',', '.'))
   if (au === 0 && /[1-9]/.test(text)) return null
   try {
-    return kilometres.format(auToMetres(au) / 1000)
+    const metres=unit==='AU' ? auToMetres(au) : au*(unit==='km' ? 1000 : LIGHT_YEAR_M)
+    return Number.isFinite(metres) ? metres : null
   } catch (error) {
     if (error instanceof RangeError) return null
     throw error
@@ -25,19 +27,24 @@ function convertDistance(raw: string): string | null {
 
 function Converter() {
   const [input, setInput] = useState('1')
-  const result = convertDistance(input)
+  const [unit,setUnit] = useState('AU')
+  const result = convertDistance(input,unit)
   const dialog = useRef<HTMLDialogElement>(null)
   return (
     <>
       <button className="tool" aria-label="Đổi đơn vị" onClick={() => dialog.current?.showModal()}><ArrowLeftRight /><span>Đổi đơn vị</span></button>
       <dialog ref={dialog} aria-label="Đổi đơn vị">
         <button className="icon close" aria-label="Đóng" onClick={() => dialog.current?.close()}><X /></button>
-        <label htmlFor="distance">Khoảng cách (AU)</label>
+        <label htmlFor="distance">Khoảng cách ({unit})</label>
+        <select aria-label="Đơn vị gốc" value={unit} onChange={e=>setUnit(e.target.value)}>
+          {['AU','km','năm ánh sáng'].map(value=><option key={value}>{value}</option>)}
+        </select>
         <input id="distance" value={input} inputMode="decimal" aria-invalid={result === null}
           aria-describedby="result" onChange={event => setInput(event.target.value)} />
         <output id="result" htmlFor="distance">
-          {result === null ? 'Nhập khoảng cách hợp lệ (≥ 0).' : `${result} km`}
+          {result === null ? 'Nhập khoảng cách hợp lệ (≥ 0).' : unit==='km' ? `${kilometres.format(result/auToMetres(1))} AU` : `${kilometres.format(result/1000)} km`}
         </output>
+        {result!==null && <p>{unit==='năm ánh sáng' ? `${kilometres.format(result/auToMetres(1))} AU` : `${kilometres.format(result/LIGHT_YEAR_M)} năm ánh sáng`}</p>}
       </dialog>
     </>
   )
@@ -48,15 +55,20 @@ const presets = [[80, 'Elip'], [100, 'Tròn'], [150, 'Thoát']] as const
 
 function App() {
   const [mode, setMode] = useState('solar')
+  const [universe] = useState(()=>new Universe())
   return <main className={mode === 'solar' ? 'solar' : ''}>
     <header>
-      <Orbit className="brand" /><h1>Cosmo Sandbox</h1><span className="version">v0.4</span>
-      <select aria-label="Chọn mô phỏng" value={mode} onChange={e => setMode(e.target.value)}>
-        <option value="solar">Hệ Mặt Trời</option><option value="first">The First Orbit</option>
+      <Orbit className="brand" /><h1>Cosmo Sandbox</h1><span className="version">v0.5</span>
+      <select aria-label="Chọn mô phỏng" value={mode} onChange={e => {
+        universe.lab.playing=false
+        if (universe.active.id==='sol') universe.lab.select(399)
+        setMode(e.target.value)
+      }}>
+        <option value="solar">Khám phá vũ trụ</option><option value="first">The First Orbit</option>
       </select>
       <Converter />
     </header>
-    {mode === 'solar' ? <Solar /> : <FirstOrbit />}
+    {mode === 'solar' ? <Solar universe={universe}/> : <FirstOrbit />}
   </main>
 }
 

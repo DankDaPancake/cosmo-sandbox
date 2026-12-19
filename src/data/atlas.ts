@@ -26,7 +26,7 @@ export const regions:Site[] = names.map((name,region)=>({
 
 // Rounded heliocentric distances only, not catalogue sky coordinates.
 const near:[string,number][] = [['Proxima Centauri',4.25],['Sao Barnard',5.96],['Wolf 359',7.86],
-  ['Sirius',8.6],['Epsilon Eridani',10.5],['Tau Ceti',11.9]]
+  ['Sirius',8.71],['Epsilon Eridani',10.5],['Tau Ceti',11.9]]
 
 export function neighborhood(region:number):Site[] {
   const anchor = regions[region]!

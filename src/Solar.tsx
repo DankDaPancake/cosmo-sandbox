@@ -1,6 +1,9 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, Copy, Crosshair, Minus, Pause, Pencil, Play, Plus, RotateCcw, Scan, Trash2, X } from 'lucide-react'
-import { auToMetres } from './core/units'
+import { auToMetres,formatDistance } from './core/units'
+import {Navigator,loadBookmarks,type MapView} from './Navigator'
+import type {Universe} from './simulation/universe'
+import {regions} from './data/atlas'
 import type { StarBody } from './data/j2000'
 import { BLACK_HOLE, catalog as templates, DEBRIS } from './data/catalog'
 import { AstroPanel } from './AstroPanel'
@@ -11,7 +14,7 @@ import { mountSolar } from './rendering/solarScene'
 import { layers } from './rendering/appearance'
 import { RATES } from './simulation/saves'
 import { Library } from './Library'
-import { Library as Books, SlidersHorizontal, Telescope, Orbit } from 'lucide-react'
+import { Library as Books, SlidersHorizontal, Telescope, Orbit, Compass } from 'lucide-react'
 
 const catalog = templates().filter(b=>b.template !== DEBRIS)
 const number = new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 6 })
@@ -56,12 +59,14 @@ function Details({ body, centre }: { body: StarBody; centre: StarBody }) {
     <dt>Khối lượng</dt><dd>{body.massKg.toExponential(4).replace('.',',')} kg</dd>
     <dt>{body.template === BLACK_HOLE ? 'Chân trời sự kiện' : 'Bán kính'}</dt><dd>{number.format(body.radiusM/1000)} km</dd>
     <dt>Tốc độ</dt><dd>{speedKms && speedKms < .0001 ? '< 0,0001' : number.format(speedKms)} km/s</dd>
-    {body !== centre && <><dt>Cách {centre.name}</dt><dd>{distance < au*0.01 ? `${number.format(distance/1000)} km` : `${number.format(distance/au)} AU`}</dd></>}
+    {body !== centre && <><dt>Cách {centre.name}</dt><dd>{formatDistance(distance)}</dd></>}
   </dl>
 }
 
-export function Solar() {
-  const [lab] = useState(() => new SolarLab())
+export function Solar({universe}:{universe:Universe}) {
+  const {lab,active}=universe
+  const [map,setMap]=useState<MapView|null>(null)
+  const [bookmarks,save]=useState(loadBookmarks)
   const [, update] = useReducer(n => n+1,0)
   const [failed,setFailed] = useState(false)
   const [dialog,setDialog] = useState<'edit'|'add'|'library'|'display'|null>(null)
@@ -70,18 +75,36 @@ export function Solar() {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<ReturnType<typeof mountSolar>>(null)
   useEffect(() => {
-    const scene = mountSolar(host.current!,lab,update,setFailed)
+    const scene = mountSolar(host.current!,lab,update,setFailed,
+      site=>setMap(prev=>prev && {site,name:site.name,wide:prev.wide}),
+      wide=>setMap(prev=>prev ? {...prev,wide} : {site:universe.active,name:universe.active.name,wide}))
     view.current = scene
     if (!scene) setFailed(true)
     return () => scene?.dispose()
-  },[lab])
+  },[lab,universe])
   const scene = view.current
+  useEffect(()=>{
+    if (!map || !scene) return
+    scene.explore(map.site,map.wide)
+    const escape=(e:KeyboardEvent)=>{
+      if (e.key==='Escape' && !document.querySelector('dialog[open]')) {scene.leaveMap(false);setMap(null)}
+    }
+    window.addEventListener('keydown',escape)
+    return ()=>window.removeEventListener('keydown',escape)
+  },[map,scene])
+  function leave(arrive:boolean) {
+    if (!map || !scene) return
+    if (arrive) {universe.travel(map.site.id);setWide(false)}
+    scene.leaveMap(arrive)
+    if (arrive && map.bodyId!==undefined) {lab.select(map.bodyId);scene.focus(true,true)}
+    setMap(null)
+  }
   const band = scene?.display.zone && temperateBand(lab.bodies)
   const placing = scene?.isPlacing()
   const b = lab.selected
   const full = lab.full
   const centre = b.template === 301 && lab.find(399) || lab.primary
-  const solar = lab.bodies.length >= 6 && lab.find(10) && lab.find(399)
+  const solar = active.id==='sol' && lab.bodies.length >= 6 && lab.find(10) && lab.find(399)
   function overview(all: boolean) {
     scene?.overview(all); setWide(all); update()
   }
@@ -96,10 +119,18 @@ export function Solar() {
   const toggles = { orbits: 'Quỹ đạo gần đúng', trails: 'Vệt đã đi', labels: 'Nhãn', enhanced: 'Phóng đại', velocity: 'Vectơ vận tốc' }
   const hours = lab.prediction.length - 1
   return <>
-    <section className="space" aria-label="Hệ Mặt Trời">
+    <section className="space" aria-label={map ? 'Bản đồ vũ trụ' : active.name}>
       <div className="viewport" ref={host}/>
+      {map ? <>
+        <div className="title"><small>BẢN ĐỒ VŨ TRỤ · MINH HỌA</small><h2>{map.wide ? 'Ngân Hà' : regions[map.site.region]!.name}</h2></div>
+        <button className="wide" onClick={()=>setMap({...map,wide:!map.wide})}>{map.wide ? 'Xem vùng sao' : 'Toàn thiên hà'}</button>
+        <div className="camera"><button className="icon" aria-label="Phóng to" onClick={()=>scene?.zoom(.66)}><Plus/></button>
+          <button className="icon" aria-label="Thu nhỏ" onClick={()=>scene?.zoom(1.5)}><Minus/></button></div>
+        {failed && <p role="alert">Cần WebGL2 để chạy mô phỏng.</p>}
+      </> : <>
       {band && <div className="zone-key">Vùng ôn hòa · {[band.innerM,band.outerM].map(m=>(m/au).toLocaleString('vi-VN',{maximumFractionDigits:2})).join('–')} AU</div>}
-      <div className="title"><small>{solar ? 'JPL HORIZONS · J2000' : 'PHÒNG THÍ NGHIỆM'}</small><h2>{solar ? 'Hệ Mặt Trời' : 'Hệ tùy chỉnh'}</h2></div>
+      <div className="title"><small>{solar ? 'JPL HORIZONS · J2000' : active.seed ? `MINH HỌA · HẠT ${active.seed}` : 'PHÒNG THÍ NGHIỆM'}</small><h2>{active.seed ? active.name : solar ? 'Hệ Mặt Trời' : 'Hệ tùy chỉnh'}</h2>
+        <span className="distance">Cự ly · {scene?.distance()}</span></div>
       <button className="wide" aria-pressed={wide} onClick={() => overview(!wide)}><Scan/>{wide ? 'Vùng trong' : 'Toàn hệ'}</button>
       <div className="camera">
         <button className="icon" aria-label="Phóng to" onClick={() => scene?.zoom(0.6)}><Plus/></button>
@@ -107,13 +138,16 @@ export function Solar() {
         <button className="icon" aria-label="Góc nhìn ban đầu" onClick={() => overview(false)}><Crosshair/></button>
       </div>
       <div className="legend">{(Object.keys(toggles) as (keyof typeof toggles)[]).map(key =>
-        <label key={key}><input type="checkbox" defaultChecked={key !== 'velocity'} onChange={e => { if (scene) scene.display[key] = e.target.checked }}/>{toggles[key]}</label>)}</div>
+        <label key={key}><input type="checkbox" defaultChecked={scene?.display[key] ?? key !== 'velocity'} onChange={e => { if (scene) scene.display[key] = e.target.checked }}/>{toggles[key]}</label>)}</div>
       {placing && <button className="placing" onClick={() => { scene?.place(null); update() }}>Nhấn để đặt thiên thể · Hủy <X/></button>}
       {(failed || lab.error || lab.notice || (lab.playing && lab.limited)) && <p role="alert">{failed ? 'Cần WebGL2 để chạy mô phỏng.' : lab.error || lab.notice || `Đang giới hạn tốc độ: ${lab.actualRate.toFixed(1).replace('.',',')} ngày/s.`}
         {lab.notice && <button aria-label="Đóng thông báo" onClick={() => { lab.notice = ''; update() }}><X/></button>}
       </p>}
+      </>}
     </section>
+    {map ? <Navigator universe={universe} view={map} show={setMap} close={leave} bookmarks={bookmarks} save={save} failed={failed}/> : <>
     <aside>
+      <button className="add explore" disabled={failed || !scene} onClick={()=>setMap({site:active,name:active.name,wide:false})}><Compass/>Bản đồ vũ trụ</button>
       <div className="actions tools">
         <button onClick={() => open('library')}><Books/>Thư viện</button>
         <button disabled={failed} onClick={() => open('display')}><SlidersHorizontal/>Hiển thị</button>
@@ -152,7 +186,7 @@ export function Solar() {
       </div>
     </aside>
     <footer>
-      <button className="icon" aria-label="Đặt lại" onClick={() => change(() => {lab.reset(); overview(false)})}><RotateCcw/></button>
+      <button className="icon" aria-label="Đặt lại" onClick={() => change(() => {universe.reset(); overview(false)})}><RotateCcw/></button>
       <button className="play" disabled={failed || !!lab.error || placing} onClick={() => { lab.playing = !lab.playing; update() }}>
         {lab.playing ? <><Pause/>Tạm dừng</> : <><Play/>Chạy</>}
       </button>
@@ -184,5 +218,6 @@ export function Solar() {
       <button className="add" disabled={failed} onClick={() => { scene?.place(template); close() }}>Đặt trên bản đồ</button>
       <button className="add" onClick={() => { lab.insert(template,add(lab.primary.positionM,[0,-1.8*au,0])); overview(false); close() }}>Thêm ở 1,8 AU</button>
     </dialog>}
+    </>}
   </>
 }

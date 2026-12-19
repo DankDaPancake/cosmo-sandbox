@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { auToMetres, G } from '../core/units'
+import { auToMetres, formatDistance, G } from '../core/units'
+import type {Site} from '../data/atlas'
+import {atlasScene} from './atlasScene'
 import type { StarBody } from '../data/j2000'
 import { norm, sub, type Vec } from '../physics/gravity'
 import { toScene as world, fromScene } from './coordinates'
@@ -56,7 +58,8 @@ function createVisual(b: StarBody, scene: T.Scene, host: HTMLElement, sphere: T.
   }
 }
 
-export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void, failed: (v:boolean) => void) {
+export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void, failed: (v:boolean) => void,
+  pickSite:(site:Site)=>void, changeScale:(galactic:boolean)=>void) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
   if (!context) return null
@@ -65,6 +68,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(43, 1, 1e-7, 1000)
   const controls = new OrbitControls(camera,canvas)
+  let atlas:ReturnType<typeof atlasScene>|undefined
   controls.enablePan = false
   controls.minDistance = 1e-8
   controls.maxDistance = 500
@@ -131,7 +135,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
     renderer.setSize(width,height,false)
-    if (mode !== 'focus') overview(mode === 'all')
+    if (mode !== 'focus' && !atlas?.active) overview(mode === 'all')
   }
   const observer = new ResizeObserver(resize)
   observer.observe(host)
@@ -174,6 +178,24 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     canvas.style.cursor = template === null ? 'grab' : 'crosshair'
     controls.enabled = template === null
   }
+  function explore(site:Site,wide:boolean) {
+    lab.playing=false; drag=null; place(null); controls.enabled=false
+    controls.autoRotate=false
+    for (const item of visuals.values()) item.label.hidden=true
+    galaxy.hidden=true
+    atlas ??= atlasScene(host,canvas,renderer,pickSite,changeScale)
+    atlas.show(site,wide)
+  }
+  function leaveMap(arrive:boolean) {
+    atlas?.hide(); controls.enabled=true
+    if (!arrive) return
+    overview(false)
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      targetDistance=camera.position.length()
+      cameraGoal.copy(camera.position).normalize()
+      camera.position.setLength(420)
+    }
+  }
   function pointer(e: PointerEvent) {
     const rect = canvas.getBoundingClientRect()
     return new T.Vector2(e.clientX-rect.left,e.clientY-rect.top)
@@ -200,7 +222,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     return hit ? fromScene(hit,originM.toArray()) : null
   }
   canvas.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || !e.isPrimary) return
+    if (atlas?.active || e.button !== 0 || !e.isPrimary) return
     const p = pointer(e)
     if (placing !== null) {
       e.stopImmediatePropagation()
@@ -241,6 +263,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   function draw() {
     timer.update()
     const dt = timer.getDelta()
+    if (atlas?.active) {atlas.draw(dt); return}
     lab.advance(dt)
     const changed = lastRevision !== lab.revision
     const redrawOrbits = changed || lab.days - orbitDay >= 3
@@ -252,13 +275,19 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
       else originM.lerp(destinationM, easing)
       const distance = T.MathUtils.lerp(camera.position.length(), targetDistance, easing)
       camera.position.normalize().lerp(cameraGoal,easing).setLength(distance)
-      if (Math.abs(camera.position.length()-targetDistance) < targetDistance*0.01) targetDistance = 0
+      if (Math.abs(camera.position.length()-targetDistance) < targetDistance*0.01) {
+        camera.position.setLength(targetDistance); targetDistance = 0
+      }
     } else originM.copy(destinationM)
     const rebased = !originM.equals(previousOriginM)
     previousOriginM.copy(originM)
     const centred = lab.followId !== null ? lab.selected : focusId !== null ? lab.find(focusId) : undefined
     controls.minDistance = centred ? Math.max(1e-8,centred.radiusM/AU*1.25) : 1e-8
     controls.update(dt)
+    if (camera.position.length()>=499 && placing===null && !drag && !targetDistance) {
+      camera.position.setLength(420)
+      changeScale(false)
+    }
     camera.near = camera.position.length()*0.0001
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
@@ -304,7 +333,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     if (changed) for (const [id,item] of visuals) {
       if (lab.find(id)?.template !== item.template) { item.dispose(); visuals.delete(id) }
     }
-    const occupied: T.Vector2[] = []
+    const occupied: {x:number;y:number;half:number}[] = []
     const ordered = [lab.selected, ...lab.bodies.filter(b => b.id !== lab.selectedId)]
     for (const body of ordered) {
       const { id } = body
@@ -329,12 +358,14 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
       item.draw(lab.days,item.radius,display,light.position,camera)
       item.screen.set((ndc.x+1)*width/2,(1-ndc.y)*height/2)
       item.visible = Math.abs(ndc.x)<1 && Math.abs(ndc.y)<1 && Math.abs(ndc.z)<1
-      const overlap = occupied.some(p => Math.abs(p.x-item!.screen.x)<76 && Math.abs(p.y-item!.screen.y)<35)
+      const half = Math.min(width/2,Math.max(38,body.name.length*3.9+10))
+      const x = Math.max(half,Math.min(width-half,item.screen.x)), y=item.screen.y+item.radius+7
+      const overlap = occupied.some(p => Math.abs(p.x-x)<p.half+half && Math.abs(p.y-y)<29)
       label.hidden = !display.labels || !item.visible || overlap || (portrait && id !== lab.selectedId)
       if (!label.hidden) {
-        occupied.push(item.screen)
-        label.style.left = `${Math.max(46,Math.min(width-46,item.screen.x))}px`
-        label.style.top = `${item.screen.y+item.radius+7}px`
+        occupied.push({x,y,half})
+        label.style.left = `${x}px`
+        label.style.top = `${y}px`
         label.classList.toggle('chosen', id === lab.selectedId)
       }
       const partner = lab.bodies.length === 2 && body.luminosityW > 0 && lab.bodies.find(b=>b !== body && b.luminosityW > 0)
@@ -367,7 +398,8 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     if (changed || performance.now()-lastUI > 100) { lastUI = performance.now(); update() }
   }
   renderer.setAnimationLoop(draw)
-  return { overview, focus, frameNearby, select, display, place,
+  return { overview, focus, frameNearby, select, display, place, explore, leaveMap,
+    distance:()=>formatDistance(camera.position.length()*AU),
     flying: () => controls.autoRotate,
     fly() {
       if (!portrait) focus(true,true)
@@ -376,9 +408,12 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
       update()
     },
     isPlacing: () => placing !== null,
-    zoom(factor: number) { targetDistance = 0; camera.position.multiplyScalar(factor); controls.update() },
+    zoom(factor: number) {
+      if (atlas?.active) {atlas.zoom(factor);return}
+      targetDistance = 0; camera.position.multiplyScalar(factor); controls.update()
+    },
     dispose() {
-      renderer.setAnimationLoop(null); timer.dispose(); controls.dispose(); abort.abort(); observer.disconnect()
+      renderer.setAnimationLoop(null); timer.dispose(); controls.dispose(); atlas?.dispose(); abort.abort(); observer.disconnect()
       for (const item of visuals.values()) item.dispose()
       smallSphere.dispose(); largeSphere.dispose()
       art.dispose(); galaxy.remove()

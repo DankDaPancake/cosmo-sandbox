@@ -129,6 +129,28 @@ button[hidden] { display: none; }
 .solar dialog { max-height: 92svh; overflow-y: auto; }
 .solar .library .add { margin-bottom: 6px; padding: 8px; }
 .solar .library .close { position: sticky; float: right; top: 0; right: 0; }
+.explore { background: linear-gradient(110deg,#123535,#14253e); border-color: #31615f; }
+.distance, .map-scale { font-size: 12px; color: #b2c7df; pointer-events: none; }
+.map-scale { position: absolute; bottom: 20px; left: 24px; border-left: 2px solid var(--accent); padding-left: 10px; }
+.map-marker { position: absolute; transform: translate(-50%,-11px); padding: 23px 6px 4px; font-size: 12px; white-space: nowrap; background: transparent; border: none; text-shadow: 0 1px 4px #000, 0 0 5px #000; }
+.map-marker::before { content: ''; position: absolute; top: 8px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: white; box-shadow: 0 0 4px 2px #91cbff, 0 0 18px 6px #236ae586; }
+.map-marker.target { color: var(--accent); font-weight: 650; z-index: 1; }
+.map-marker.target::before { background: #bdfff7; box-shadow: 0 0 14px 4px #4adbc4,0 0 0 7px #091828bb,0 0 0 8px var(--accent); }
+.map-marker.dot:not(:hover,:focus-visible) { font-size: 0; width: 20px; }
+.map-marker:hover:not(:disabled), .map-marker:focus-visible { background:#102036cd; z-index: 2; }
+.navigator h3 { margin: 0; }
+.search { display: flex; gap: 9px; align-items: center; background:#080f1c; border: 1px solid #293b53; border-radius: 9px; margin: 18px 0 12px; padding: 0 12px; color: var(--dim); }
+.search input { min-width: 0; width: 100%; background: transparent; color: white; border: none; padding: 11px 0; }
+.navigator .actions button { font-size: 13px; gap: 5px; }
+.navigator .site { justify-content: space-between; border-color: transparent; width: 100%; margin-top: 6px; text-align: left; font-size: 13px; padding: 9px 10px; overflow-wrap: anywhere; }
+.site span, .navigator p, .route span { color: var(--dim); font-size: 12px; }
+.site span { text-align: right; max-width: 48%; }
+.navigator p { margin: 10px 0; }
+.route div { flex: 1; overflow-wrap: anywhere; }
+.route span { display: block; }
+.route .play { white-space: nowrap; }
+.solar header dialog select { margin: 5px 0 0; }
+.solar .title { max-width: calc(100% - 160px); }
 @media (max-width: 1060px) { .clock span { display: none; } }
 @media (max-width: 850px) {
   main { height: auto; grid-template-columns: 100%; grid-template-areas: 'head' 'space' 'foot' 'panel'; grid-template-rows: 56px max(390px, 56svh) auto auto; }
