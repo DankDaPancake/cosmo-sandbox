@@ -1,11 +1,12 @@
 import { solarSystem, type StarBody } from '../data/j2000'
-import { catalog, instance } from '../data/catalog'
+import { BLACK_HOLE, catalog, horizonM, instance } from '../data/catalog'
+import { experiments, experiment } from './experiments'
 import { add, scale, sub, type Vec } from '../physics/gravity'
 
 export const MAX_BODIES = 100
 export const MAX_TICKS = 1e15
 export const MAX_SERIAL = 1e12
-export const RATES = [1,7,15,30,60,120]
+export const RATES = [0.125,1,7,15,30,60,120]
 export interface Snapshot {
   version: 2
   destruction: boolean
@@ -53,6 +54,7 @@ export function decode(value: unknown): Snapshot {
     ids.add(id)
     valid(Number.isFinite(massKg) && massKg >= 1 && massKg <= 1e40)
     valid(Number.isFinite(radiusM) && radiusM >= 1 && radiusM <= 1e15)
+    if (template === BLACK_HOLE) valid(radiusM === horizonM(massKg))
     if (version === 2) {
       valid(Number.isFinite(body.albedo) && body.albedo >= 0 && body.albedo <= 1)
       valid(base.luminosityW ? Number.isFinite(body.luminosityW) && body.luminosityW > 0 && body.luminosityW <= 1e40 : body.luminosityW === 0)
@@ -68,10 +70,11 @@ export function decode(value: unknown): Snapshot {
   return {version:2,destruction:version === 2 && destruction,ticks,remainder,rate,serial,selectedId,bodies:clean}
 }
 
-export const presets = { solar:'Hệ Mặt Trời', inner:'Các hành tinh trong', moon:'Trái Đất và Mặt Trăng' }
+export const presets = { solar:'Hệ Mặt Trời', inner:'Các hành tinh trong', moon:'Trái Đất và Mặt Trăng', ...experiments }
 export type Preset = keyof typeof presets
 
 export function preset(key: Preset): Snapshot {
+  if (key !== 'solar' && key !== 'inner' && key !== 'moon') return experiment(key)
   const bodies = solarSystem().filter(b => key === 'solar' || (key === 'inner' ? b.id <= 499 : [399,301].includes(b.id)))
   if (key !== 'solar') {
     const total = bodies.reduce((s,b) => s+b.massKg,0)

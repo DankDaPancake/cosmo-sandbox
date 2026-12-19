@@ -1,6 +1,6 @@
 import { auToMetres, G } from '../core/units'
 import { solarSystem, type StarBody } from '../data/j2000'
-import { instance } from '../data/catalog'
+import { BLACK_HOLE, catalog, horizonM, instance } from '../data/catalog'
 import { advanceSystem } from '../physics/collisions'
 import { add, norm, scale, sub, type Vec } from '../physics/gravity'
 import { DAY } from './lab'
@@ -119,6 +119,7 @@ export class SolarLab {
   }
 
   edit(massKg: number, radiusM: number, velocityMps: Vec, albedo = this.selected.albedo, luminosityW = this.selected.luminosityW) {
+    if (this.selected.template === BLACK_HOLE) radiusM = horizonM(massKg)
     if (!(albedo >= 0 && albedo <= 1) || !(this.selected.luminosityW ? luminosityW > 0 && luminosityW <= 1e40 : luminosityW === 0)) {
       throw new RangeError('Hệ số phản xạ phải từ 0 đến 1; công suất sao phải dương và không quá 10⁴⁰ W.')
     }
@@ -147,7 +148,7 @@ export class SolarLab {
   }
 
   insert(template: number, positionM: Vec) {
-    const body = solarSystem().find(b => b.id === template)
+    const body = catalog().find(b => b.id === template)
     if (!body || !positionM.every(Number.isFinite)) throw new RangeError('Không thể đặt thiên thể.')
     const centre = this.primary
     const [x,y] = sub(positionM, centre.positionM)

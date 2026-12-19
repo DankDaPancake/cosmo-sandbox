@@ -1,7 +1,10 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, Copy, Crosshair, Minus, Pause, Pencil, Play, Plus, RotateCcw, Scan, Trash2, X } from 'lucide-react'
 import { auToMetres } from './core/units'
-import { solarSystem, type StarBody } from './data/j2000'
+import type { StarBody } from './data/j2000'
+import { BLACK_HOLE, catalog as templates, DEBRIS } from './data/catalog'
+import { AstroPanel } from './AstroPanel'
+import { temperateBand } from './physics/astro'
 import { add, norm, scale, sub, type Vec } from './physics/gravity'
 import { MAX_BODIES, SolarLab } from './simulation/solar'
 import { mountSolar } from './rendering/solarScene'
@@ -10,7 +13,7 @@ import { RATES } from './simulation/saves'
 import { Library } from './Library'
 import { Library as Books, SlidersHorizontal, Telescope, Orbit } from 'lucide-react'
 
-const catalog = solarSystem()
+const catalog = templates().filter(b=>b.template !== DEBRIS)
 const number = new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 6 })
 const au = auToMetres(1)
 
@@ -19,20 +22,26 @@ function Editor({ lab, close }: { lab: SolarLab; close: () => void }) {
   const [message, setMessage] = useState('')
   const fields = ['Khối lượng (kg)', 'Bán kính (km)', 'Vx (km/s)', 'Vy (km/s)', 'Vz (km/s)']
   const values = [b.massKg, b.radiusM/1000, ...scale(b.velocityMps,0.001)]
+  const hole = b.template === BLACK_HOLE
+  if (!hole) {
+    fields.push(b.luminosityW ? 'Công suất phát sáng (W)' : 'Hệ số phản xạ (0–1)')
+    values.push(b.luminosityW || b.albedo)
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const read = (key: string) => Number(form.get(key))
     try {
-      lab.edit(read('0'),read('1')*1000,[read('2')*1000,read('3')*1000,read('4')*1000])
+      lab.edit(read('0'),read('1')*1000,[read('2')*1000,read('3')*1000,read('4')*1000],
+        hole || b.luminosityW ? b.albedo : read('5'),b.luminosityW ? read('5') : 0)
       close()
     } catch (error) { setMessage((error as Error).message) }
   }
   return <dialog ref={el => { if (el && !el.open) el.showModal() }} onCancel={close}>
     <form onSubmit={submit}>
-      <h3>{b.name}</h3><p>Vận tốc trong hệ tọa độ khối tâm J2000.</p>
+      <h3>{b.name}</h3><p>{hole ? 'Bán kính chân trời được tính lại từ khối lượng.' : 'Vận tốc theo hệ tọa độ của thí nghiệm.'}</p>
       {fields.map((label,i) => <label key={label}>{label}
-        <input required name={String(i)} type="number" step="any" defaultValue={values[i]} />
+        <input readOnly={hole && i===1} required name={String(i)} type="number" step="any" defaultValue={values[i]} />
       </label>)}
       {message && <p className="invalid">{message}</p>}
       <div className="row"><button type="button" onClick={close}>Hủy</button><button className="play">Áp dụng</button></div>
@@ -42,10 +51,11 @@ function Editor({ lab, close }: { lab: SolarLab; close: () => void }) {
 
 function Details({ body, centre }: { body: StarBody; centre: StarBody }) {
   const distance = norm(sub(body.positionM,centre.positionM))
+  const speedKms = norm(body.velocityMps)/1000
   return <dl>
     <dt>Khối lượng</dt><dd>{body.massKg.toExponential(4).replace('.',',')} kg</dd>
-    <dt>Bán kính</dt><dd>{number.format(body.radiusM/1000)} km</dd>
-    <dt>Tốc độ J2000</dt><dd>{number.format(norm(body.velocityMps)/1000)} km/s</dd>
+    <dt>{body.template === BLACK_HOLE ? 'Chân trời sự kiện' : 'Bán kính'}</dt><dd>{number.format(body.radiusM/1000)} km</dd>
+    <dt>Tốc độ</dt><dd>{speedKms && speedKms < .0001 ? '< 0,0001' : number.format(speedKms)} km/s</dd>
     {body !== centre && <><dt>Cách {centre.name}</dt><dd>{distance < au*0.01 ? `${number.format(distance/1000)} km` : `${number.format(distance/au)} AU`}</dd></>}
   </dl>
 }
@@ -66,10 +76,12 @@ export function Solar() {
     return () => scene?.dispose()
   },[lab])
   const scene = view.current
+  const band = scene?.display.zone && temperateBand(lab.bodies)
   const placing = scene?.isPlacing()
   const b = lab.selected
   const full = lab.full
   const centre = b.template === 301 && lab.find(399) || lab.primary
+  const solar = lab.bodies.length >= 6 && lab.find(10) && lab.find(399)
   function overview(all: boolean) {
     scene?.overview(all); setWide(all); update()
   }
@@ -86,7 +98,8 @@ export function Solar() {
   return <>
     <section className="space" aria-label="Hệ Mặt Trời">
       <div className="viewport" ref={host}/>
-      <div className="title"><small>JPL HORIZONS · J2000</small><h2>{lab.bodies.some(b => b.template === 10) ? 'Hệ Mặt Trời' : 'Hệ tùy chỉnh'}</h2></div>
+      {band && <div className="zone-key">Vùng ôn hòa · {[band.innerM,band.outerM].map(m=>(m/au).toLocaleString('vi-VN',{maximumFractionDigits:2})).join('–')} AU</div>}
+      <div className="title"><small>{solar ? 'JPL HORIZONS · J2000' : 'PHÒNG THÍ NGHIỆM'}</small><h2>{solar ? 'Hệ Mặt Trời' : 'Hệ tùy chỉnh'}</h2></div>
       <button className="wide" aria-pressed={wide} onClick={() => overview(!wide)}><Scan/>{wide ? 'Vùng trong' : 'Toàn hệ'}</button>
       <div className="camera">
         <button className="icon" aria-label="Phóng to" onClick={() => scene?.zoom(0.6)}><Plus/></button>
@@ -121,6 +134,7 @@ export function Solar() {
       </div>
       <div className="group">
         <Details body={b} centre={centre}/>
+        <AstroPanel lab={lab}/>
         <button className="add" disabled={failed} onClick={() => change(() => {
           if (hours >= 0) lab.prediction = []; else lab.forecast()
         })}>{hours >= 0 ? 'Ẩn dự báo' : 'Dự báo đường bay'}</button>
@@ -133,7 +147,8 @@ export function Solar() {
       </div>
       <div className="group">
         <button className="add" disabled={full} onClick={() => open('add')}><Plus/>Thêm thiên thể</button>
-        <p>Kéo thiên thể để di chuyển. Thả vào tâm thiên thể khác rồi nhấn Chạy để hợp nhất.</p>
+        <label className="row destroy">Cho phép phá hủy<input type="checkbox" checked={lab.destruction} onChange={e=>change(()=>lab.setDestruction(e.target.checked))}/></label>
+        <p>{lab.destruction ? 'Va chạm mạnh hoặc thủy triều có thể tạo 4 mảnh nếu còn chỗ. Hãy lưu trước khi chạy.' : 'Kéo thiên thể để di chuyển. Thả vào tâm thiên thể khác rồi nhấn Chạy để hợp nhất.'}</p>
       </div>
     </aside>
     <footer>
@@ -142,13 +157,13 @@ export function Solar() {
         {lab.playing ? <><Pause/>Tạm dừng</> : <><Play/>Chạy</>}
       </button>
       <div className="rate"><select aria-label="Tốc độ thời gian" value={lab.rate} onChange={e => { lab.rate = Number(e.target.value); update() }}>
-        {RATES.map(v => <option key={v} value={v}>{v} ngày/s</option>)}
+        {RATES.map(v => <option key={v} value={v}>{v === .125 ? '3 giờ/s' : `${v} ngày/s`}</option>)}
       </select><ChevronDown/></div>
-      <div className="clock"><span>Từ 01/01/2000</span><time>{lab.days.toFixed(1).replace('.',',')} ngày</time></div>
+      <div className="clock"><span>{solar ? 'Từ 01/01/2000' : 'Đã mô phỏng'}</span><time>{lab.rate < 1 ? `${Math.round(lab.days*24)} giờ` : `${lab.days.toFixed(1).replace('.',',')} ngày`}</time></div>
     </footer>
     {dialog === 'library' && <Library lab={lab} close={close} loaded={() => {
       overview(false)
-      if (!lab.find(10)) scene?.focus(true)
+      if (lab.bodies.every(v => norm(sub(v.positionM,lab.selected.positionM)) < au*.01)) scene?.frameNearby()
       close()
     }}/>}
     {dialog === 'display' && scene && <dialog className="layers" ref={el => { if (el && !el.open) el.showModal() }} onCancel={close}>
@@ -167,7 +182,7 @@ export function Solar() {
       </select>
       <p>Vận tốc ban đầu được tính cho quỹ đạo tròn quanh thiên thể nặng nhất.</p>
       <button className="add" disabled={failed} onClick={() => { scene?.place(template); close() }}>Đặt trên bản đồ</button>
-      <button className="add" onClick={() => { lab.insert(template,add(lab.primary.positionM,[0,-1.8*au,0])); close() }}>Thêm ở 1,8 AU</button>
+      <button className="add" onClick={() => { lab.insert(template,add(lab.primary.positionM,[0,-1.8*au,0])); overview(false); close() }}>Thêm ở 1,8 AU</button>
     </dialog>}
   </>
 }

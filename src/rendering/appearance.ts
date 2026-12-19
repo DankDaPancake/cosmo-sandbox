@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { corona, randomSource } from './scene'
+import { BLACK_HOLE, DEBRIS, NEUTRON, WHITE_DWARF } from '../data/catalog'
 
 // Approximate sidereal hours (signed for retrograde spin) and axial tilt in degrees.
 const spin: Record<number,[number,number]> = {
   10:[609,7.25],199:[1407.6,0],299:[-5832.5,2.64],399:[23.934,23.44],301:[655.72,6.68],
   499:[24.62,25.19],599:[9.925,3.13],699:[10.66,26.73],799:[-17.24,82.23],899:[16.11,28.32],
 }
-export const layers = { atmosphere:'Khí quyển', clouds:'Mây', rings:'Vành đai', galaxy:'Ngân Hà', glow:'Hào quang', bloom:'Quầng sáng' }
+export const layers = { atmosphere:'Khí quyển', clouds:'Mây', rings:'Vành đai', galaxy:'Ngân Hà', glow:'Hào quang', bloom:'Quầng sáng', zone:'Vùng ôn hòa (một sao)' }
 export type Layers = Record<keyof typeof layers,boolean>
 
 function haze(color: string) {
@@ -86,14 +87,16 @@ export function appearance() {
   const cloudMaterial = new T.MeshPhongMaterial({ alphaMap:texture('clouds'),transparent:true,opacity:.93,depthWrite:false })
   const haloMaterial = new T.SpriteMaterial({map:glow, blending:T.AdditiveBlending,depthWrite:false,opacity:.65})
   function planet(template:number, color:string, sphere:T.SphereGeometry) {
-    const star = template === 10
-    const map = texture(String(template))
-    const material = star ? new T.MeshBasicMaterial({map}) : new T.MeshPhongMaterial({
+    const compact = template === NEUTRON || template === WHITE_DWARF
+    const star = template === 10 || compact
+    const hole = template === BLACK_HOLE
+    const map = hole || compact ? null : texture(String(template === DEBRIS ? 301 : template))
+    const material = star || hole ? new T.MeshBasicMaterial({map,color:hole ? '#010105' : compact ? color : '#ffffff'}) : new T.MeshPhongMaterial({
       map, shininess:template === 399 ? 22 : 4, specular:template === 399 ? 0x182637 : 0x060606,
       emissive:color, emissiveIntensity:.014,
     })
     const mesh = new T.Mesh(sphere,material)
-    const [hours,tilt] = spin[template]!
+    const [hours,tilt] = spin[template] ?? [24,0]
     mesh.rotation.order = 'ZYX'
     mesh.rotation.z = T.MathUtils.degToRad(tilt)
     const halo = star ? new T.Sprite(haloMaterial) : null
@@ -101,6 +104,8 @@ export function appearance() {
     if (disc) { disc.scale.setScalar(4.1); mesh.add(disc) }
     if (halo) { halo.scale.setScalar(12); mesh.add(halo) }
     const ring = template === 699 ? rings.clone() : null
+    const rim = hole ? new T.Mesh(new T.RingGeometry(1.04,1.095,96),new T.MeshBasicMaterial({color,side:T.DoubleSide})) : null
+    if (rim) mesh.add(rim)
     const clouds = template === 399 ? new T.Mesh(shell,cloudMaterial) : null
     const air = [299,399,499,599,699,799,899].includes(template) ? new T.Mesh(shell,haze(color)) : null
     if (ring) mesh.add(ring)
@@ -109,6 +114,7 @@ export function appearance() {
     return {mesh,
       draw(days:number, px:number, layers:Layers, light:T.Vector3, camera:T.Camera) {
         mesh.rotation.y = (days*24/hours%1)*Math.PI*2 + (template===399 ? 1.36 : 0)
+        if (rim) rim.quaternion.copy(mesh.quaternion).invert().multiply(camera.quaternion)
         if (halo) halo.visible = layers.glow
         if (disc) disc.visible = layers.bloom
         if (ring) ring.visible = layers.rings && px>12
@@ -118,7 +124,7 @@ export function appearance() {
           if (air.visible) air.material.uniforms.sun!.value.subVectors(light,mesh.position).transformDirection(camera.matrixWorldInverse)
         }
       },
-      dispose() { material.dispose(); air?.material.dispose() },
+      dispose() { material.dispose(); air?.material.dispose(); rim?.geometry.dispose(); rim?.material.dispose() },
     }
   }
   return {planet,

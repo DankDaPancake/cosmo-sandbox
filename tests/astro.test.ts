@@ -1,6 +1,17 @@
 import {test,expect} from 'vitest'
 import {solarSystem} from '../src/data/j2000'
-import {properties,radiation,strongestTide} from '../src/physics/astro'
+import {properties,radiation,strongestTide,temperateBand} from '../src/physics/astro'
+
+test('single-source flux limits span 0.95 to 1.67 AU and expand with the square root of power',()=>{
+  const bodies = solarSystem(), sun = bodies[0]!
+  const band = temperateBand(bodies)!
+  expect(band.innerM/149597870700).toBeCloseTo(.9535,4)
+  expect(band.outerM/149597870700).toBeCloseTo(1.6668,4)
+  sun.luminosityW *= 4
+  expect(temperateBand(bodies)!.innerM).toBe(2*band.innerM)
+  expect(temperateBand([...bodies,{...sun,id:1001}])).toBeUndefined()
+  expect(temperateBand(bodies.slice(1))).toBeUndefined()
+})
 
 test('Earth uses its physical radius for bulk and surface properties', () => {
   const earth = solarSystem().find(b => b.id === 399)!

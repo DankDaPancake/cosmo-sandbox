@@ -2,7 +2,9 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { auToMetres, G } from '../core/units'
 import type { StarBody } from '../data/j2000'
-import { add, sub, type Vec } from '../physics/gravity'
+import { add, norm, sub, type Vec } from '../physics/gravity'
+import { BLACK_HOLE } from '../data/catalog'
+import { temperateBand } from '../physics/astro'
 import { SolarLab } from '../simulation/solar'
 import { randomSource } from './scene'
 import { appearance } from './appearance'
@@ -74,7 +76,8 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   galaxy.className = 'galaxy'
   host.prepend(galaxy)
   const light = new T.PointLight(0xfff4e7, 4.6, 0, 0)
-  scene.add(light, new T.AmbientLight(0xb4caff,0.28))
+  const secondary = new T.PointLight(0xfff4e7,0,0,0)
+  scene.add(light,secondary,new T.AmbientLight(0xb4caff,0.28))
   const random = randomSource()
   const sky = new T.Points(new T.BufferGeometry().setFromPoints(Array.from({length: 9200}, () => {
     return new T.Vector3().setFromSphericalCoords(700,Math.acos(2*random()-1),random()*Math.PI*2)
@@ -83,6 +86,10 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   const arrow = new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(),1,0x79e7d4)
   const prediction = new T.Line(new T.BufferGeometry(),new T.LineDashedMaterial({ color: 0xffe9a9 }))
   scene.add(arrow,prediction)
+  const zone = new T.Mesh(new T.RingGeometry(Math.sqrt(.36/1.1),1,160),
+    new T.MeshBasicMaterial({color:0x59e9bc,side:T.DoubleSide,transparent:true,opacity:.14,depthWrite:false}))
+  zone.rotation.x = -Math.PI/2
+  scene.add(zone)
   let previousPath: Vec[] | undefined
   const visuals = new Map<number, ReturnType<typeof createVisual>>()
   const smallSphere = new T.SphereGeometry(1,12,8)
@@ -95,7 +102,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   const abort = new AbortController()
   const opts = { signal: abort.signal }
   const display = { enhanced: true, orbits: true, trails: true, labels: true, velocity: false,
-    atmosphere:true,clouds:true,rings:true,galaxy:true,glow:true,bloom:true }
+    atmosphere:true,clouds:true,rings:true,galaxy:true,glow:true,bloom:true,zone:false }
   let portrait = false
   let focusId: number | null = null
   const cameraGoal = new T.Vector3()
@@ -114,7 +121,8 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     destinationM.set(0,0,0)
     originM.copy(destinationM)
     targetDistance = 0
-    const distance = (all ? 94 : 4.75) * Math.max(1, 1.04/camera.aspect)
+    const binary = lab.bodies.length === 2 && lab.bodies.every(b=>b.luminosityW>0)
+    const distance = (all ? 94 : binary ? 1.6 : 4.75) * Math.max(1, 1.04/camera.aspect)
     camera.position.set(-0.13,0.87,0.47).setLength(distance)
     controls.update()
   }
@@ -154,6 +162,13 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     lab.select(id)
     if (lab.followId !== null) focus(true,portrait)
     update()
+  }
+  function frameNearby() {
+    focus(true)
+    const extentM = Math.max(...lab.bodies.map(b=>norm(sub(b.positionM,lab.selected.positionM))+b.radiusM))
+    targetDistance = Math.max(1e-8,extentM/AU*3.3*Math.max(1,1/camera.aspect))
+    originM.copy(destinationM)
+    camera.position.setLength(targetDistance)
   }
   function place(template: number | null) {
     placing = template
@@ -275,9 +290,18 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
       const transform = `translate(${(dir.x*12).toFixed(2)}%,${(dir.y*12).toFixed(2)}%) rotate(-21deg)`
       if (galaxy.style.transform !== transform) galaxy.style.transform = transform
     }
-    const star = lab.bodies.find(b => b.template === 10)
+    const [star,other] = lab.bodies.filter(b=>b.luminosityW>0).sort((a,b)=>b.luminosityW-a.luminosityW)
     if (star) light.position.copy(local(star.positionM))
     else light.position.copy(local(primary.positionM)).add(new T.Vector3(1,.3,1))
+    light.intensity = star && other ? 4.6*star.luminosityW/(star.luminosityW+other.luminosityW) : 4.6
+    secondary.intensity = 4.6-light.intensity
+    if (other) secondary.position.copy(local(other.positionM))
+    const band = display.zone && !portrait && temperateBand(lab.bodies)
+    zone.visible = !!band
+    if (band) {
+      zone.scale.setScalar(band.outerM/AU)
+      zone.position.copy(local(band.star.positionM))
+    }
     if (changed) for (const [id,item] of visuals) {
       if (lab.find(id)?.template !== item.template) { item.dispose(); visuals.delete(id) }
     }
@@ -297,7 +321,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
       const distance = position.distanceTo(camera.position)
       const pixels = height / (2*Math.tan(camera.fov*Math.PI/360)*distance)
       const shrink = T.MathUtils.clamp(6 / camera.position.length(),0.45,1)
-      const minSize = (body.template === 10 ? 22 : Math.min(16, 5 + Math.sqrt(body.radiusM/1e6)*1.6))*shrink
+      const minSize = (body.luminosityW || body.template === BLACK_HOLE ? 22 : Math.min(16, 5 + Math.sqrt(body.radiusM/1e6)*1.6))*shrink
       const radius = Math.max(body.radiusM/AU,display.enhanced ? minSize/pixels : 0)
       item.radius = radius*pixels
       mesh.geometry = item.radius > 12 ? largeSphere : smallSphere
@@ -313,13 +337,17 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
         label.style.top = `${item.screen.y+item.radius+7}px`
         label.classList.toggle('chosen', id === lab.selectedId)
       }
-      const centre = body.template === 301 && lab.find(399) || primary
+      const partner = lab.bodies.length === 2 && body.luminosityW > 0 && lab.bodies.find(b=>b !== body && b.luminosityW > 0)
+      const centre = partner || (body.template === 301 && lab.find(399)) || primary
+      const fraction = centre.massKg/(centre.massKg+body.massKg)
       if (redrawOrbits || !track.geometry.hasAttribute('position')) {
         const points = body === centre ? [] : ellipse(body,centre)
+        if (partner) for (const point of points) point.multiplyScalar(fraction)
         track.geometry.dispose()
         track.geometry = new T.BufferGeometry().setFromPoints(points)
       }
       track.position.copy(local(centre.positionM))
+      if (partner) track.position.lerp(position,1-fraction)
       track.material.opacity = id === lab.selectedId ? 0.78 : 0.26
       track.visible = !portrait && display.orbits && track.geometry.getAttribute('position').count > 0
       const path = lab.history.get(id) ?? []
@@ -339,7 +367,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     if (changed || performance.now()-lastUI > 100) { lastUI = performance.now(); update() }
   }
   renderer.setAnimationLoop(draw)
-  return { overview, focus, select, display, place,
+  return { overview, focus, frameNearby, select, display, place,
     flying: () => controls.autoRotate,
     fly() {
       if (!portrait) focus(true,true)
@@ -355,6 +383,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
       smallSphere.dispose(); largeSphere.dispose()
       art.dispose(); galaxy.remove()
       arrow.dispose(); prediction.geometry.dispose(); prediction.material.dispose()
+      zone.geometry.dispose(); zone.material.dispose()
       sky.geometry.dispose(); sky.material.dispose(); renderer.dispose(); canvas.remove()
     },
   }

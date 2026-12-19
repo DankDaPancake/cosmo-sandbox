@@ -118,6 +118,17 @@ button[hidden] { display: none; }
 .solar .library [role=alert] { position: static; width: 100%; }
 .solar .layers input { width: 18px; height: 18px; margin: 0; }
 .solar .layers label { cursor: pointer; padding: 10px 0; border-top: 1px solid var(--line); }
+.astro { margin: -4px 0 12px; border-block: 1px solid var(--line); font-size: 13px; }
+.astro summary, .destroy { cursor: pointer; padding: 11px 0; color: var(--accent); }
+.astro dl { gap: 8px 5px; margin: 8px 0 14px; }
+.astro p { padding: 4px 0 12px; }
+.astro .warning { color: #ffbc84; }
+.zone-key { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); color: var(--accent); font-size: 12px; white-space: nowrap; pointer-events: none; }
+@media (max-width: 850px) { .zone-key { top: 65px; } }
+.destroy input { width: 18px; height: 18px; }
+.solar dialog { max-height: 92svh; overflow-y: auto; }
+.solar .library .add { margin-bottom: 6px; padding: 8px; }
+.solar .library .close { position: sticky; float: right; top: 0; right: 0; }
 @media (max-width: 1060px) { .clock span { display: none; } }
 @media (max-width: 850px) {
   main { height: auto; grid-template-columns: 100%; grid-template-areas: 'head' 'space' 'foot' 'panel'; grid-template-rows: 56px max(390px, 56svh) auto auto; }

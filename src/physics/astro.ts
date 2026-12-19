@@ -4,6 +4,15 @@ import { norm, sub, type Body } from './gravity'
 
 const SIGMA = 5.670374419e-8
 const SOLAR_FLUX = 1361
+const LOW = .36, HIGH = 1.1
+
+export function temperateBand(bodies:StarBody[]) {
+  const stars = bodies.filter(b=>b.luminosityW > 0)
+  if (stars.length !== 1) return
+  const star = stars[0]!
+  const scaleM2 = star.luminosityW/(4*Math.PI*SOLAR_FLUX)
+  return {star,innerM:Math.sqrt(scaleM2/HIGH),outerM:Math.sqrt(scaleM2/LOW)}
+}
 
 export function properties(body: Body) {
   const {massKg,radiusM} = body
@@ -24,8 +33,8 @@ export function radiation(body: StarBody, bodies: StarBody[]) {
   const absorbedW = fluxWm2*areaM2*(1-body.albedo)
   const temperatureK = ((absorbedW+body.luminosityW)/(4*areaM2*SIGMA))**0.25
   const solar = fluxWm2/SOLAR_FLUX
-  const zone = solar === 0 ? 'dark' : solar < 0.36 ? 'cold' : solar > 1.1 ? 'hot' : 'temperate'
-  return {fluxWm2, absorbedW, temperatureK, zone}
+  const zone = solar === 0 ? 'dark' : solar < LOW ? 'cold' : solar > HIGH ? 'hot' : 'temperate'
+  return {fluxWm2, absorbedW, temperatureK, zone} as const
 }
 
 interface Tide {

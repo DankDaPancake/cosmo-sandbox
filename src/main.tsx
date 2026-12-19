@@ -50,7 +50,7 @@ function App() {
   const [mode, setMode] = useState('solar')
   return <main className={mode === 'solar' ? 'solar' : ''}>
     <header>
-      <Orbit className="brand" /><h1>Cosmo Sandbox</h1><span className="version">v0.3</span>
+      <Orbit className="brand" /><h1>Cosmo Sandbox</h1><span className="version">v0.4</span>
       <select aria-label="Chọn mô phỏng" value={mode} onChange={e => setMode(e.target.value)}>
         <option value="solar">Hệ Mặt Trời</option><option value="first">The First Orbit</option>
       </select>
