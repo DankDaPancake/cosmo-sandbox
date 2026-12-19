@@ -32,10 +32,10 @@
 
 **Interfaces:** Dùng danh mục GameDev và thiết kế đã duyệt; xuất `node scripts/check-guides.mjs` với mã thoát 0 nếu đủ hướng dẫn.
 
-- [ ] Viết kiểm tra `assert.deepEqual(actualNames, expectedNames)` và `assert.ok(existsSync(target))` cho liên kết tài liệu tương đối. Chạy trước khi cài, kỳ vọng thiếu skill.
-- [ ] Khởi tạo Git, cài 9 skill đã duyệt, viết 5 hướng dẫn theo tác vụ và phân công qua `AGENTS.md`.
-- [ ] Chốt SI, trục tọa độ, cách đo sai số, ranh giới các lớp và lộ trình trong `docs/`.
-- [ ] Chạy lại kiểm tra, yêu cầu đủ 14 tên, liên kết hợp lệ. Lưu mốc Git cục bộ.
+- [x] Viết kiểm tra `assert.deepEqual(actualNames, expectedNames)` và `assert.ok(existsSync(target))` cho liên kết tài liệu tương đối. Chạy trước khi cài, kỳ vọng thiếu skill.
+- [x] Khởi tạo Git, cài 9 skill đã duyệt, viết 5 hướng dẫn theo tác vụ và phân công qua `AGENTS.md`.
+- [x] Chốt SI, trục tọa độ, cách đo sai số, ranh giới các lớp và lộ trình trong `docs/`.
+- [x] Chạy lại kiểm tra, yêu cầu đủ 14 tên, liên kết hợp lệ. Lưu mốc Git cục bộ.
 
 ### Task 2: Môi trường web và kiểm chứng đơn vị
 
@@ -43,7 +43,7 @@
 
 **Interfaces:** `auToMetres(distanceAu: number): number`, `G`, `SOLAR_MASS_KG`, `EARTH_MASS_KG`; `npm run check`, `npm run test:e2e`.
 
-- [ ] Cài dependency và tạo test Vitest `expect(auToMetres(1)).toBe(149597870700)`, `expect(() => auToMetres(x)).toThrow(RangeError)` với -1, NaN, Infinity, và `expect(Math.sqrt(G*(SOLAR_MASS_KG+EARTH_MASS_KG)/auToMetres(1))/1000).toBeCloseTo(29.8,1)`.
-- [ ] Tạo smoke test `await expect(page.getByRole('heading',{name:'Cosmo Sandbox'})).toBeVisible()`; xác nhận test đỏ khi chưa có module và trang.
-- [ ] Triển khai quy ước và trang khởi động tiếng Việt. Ghi hướng dẫn chạy và phạm vi trong README.
-- [ ] Chạy `npm run check` (hướng dẫn, Vitest, TypeScript, Vite build) và `npm run test:e2e` (Chromium); ghi nhận kết quả và lưu mốc Git cục bộ.
+- [x] Cài dependency và tạo test Vitest `expect(auToMetres(1)).toBe(149597870700)`, `expect(() => auToMetres(x)).toThrow(RangeError)` với -1, NaN, Infinity, và `expect(Math.sqrt(G*(SOLAR_MASS_KG+EARTH_MASS_KG)/auToMetres(1))/1000).toBeCloseTo(29.8,1)`.
+- [x] Tạo smoke test `await expect(page.getByRole('heading',{name:'Cosmo Sandbox'})).toBeVisible()`; xác nhận test đỏ khi chưa có module và trang.
+- [x] Triển khai quy ước và trang khởi động tiếng Việt. Ghi hướng dẫn chạy và phạm vi trong README.
+- [x] Chạy `npm run check` (hướng dẫn, Vitest, TypeScript, Vite build) và `npm run test:e2e` (Chromium); ghi nhận kết quả và lưu mốc Git cục bộ.
