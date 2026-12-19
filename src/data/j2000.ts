@@ -6,6 +6,8 @@ export interface StarBody extends Body {
   template: number
   name: string
   color: string
+  luminosityW: number
+  albedo: number
 }
 
 // JPL Horizons, JD 2451545.0 TDB, geometric states, SSB, ecliptic J2000.
@@ -36,6 +38,7 @@ const rows: [number, string, string, number, number, Vec, Vec][] = [
 export function solarSystem(): StarBody[] {
   return rows.map(([id, name, color, gm, radius, position, velocity]) => ({
     id, template: id, name, color, massKg: gm * 1e9 / G, radiusM: radius * 1000,
+    luminosityW: id === 10 ? 3.828e26 : 0, albedo: id === 301 ? 0.12 : 0.3,
     positionM: scale(position, 1000), velocityMps: scale(velocity, 1000),
   }))
 }
