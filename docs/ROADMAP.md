@@ -32,4 +32,13 @@
 4. **0.3.4** — Nền Ngân Hà, cận cảnh, chuyển mục tiêu và bay quanh tự động.
 5. **0.3.5** — Thư viện IndexedDB, ba mẫu hệ và JSON v1. `tests/saves.test.ts` đối chiếu chạy tiếp; `e2e/visual.spec.ts` kiểm tra đổi lớp, lưu, mở và nhập tệp.
 
-Các mốc 4–5 là kế hoạch.
+## Đã triển khai trong Phase 4: Advanced Astrophysics
+
+1. **0.4.1** — Thể tích, mật độ, trọng trường và vận tốc thoát trong bảng Vật lý thiên văn.
+2. **0.4.2** — Thông lượng nhiều nguồn, công suất hấp thụ, nhiệt độ cân bằng, vành ôn hòa một sao và chỉnh hệ số phản xạ.
+3. **0.4.3** — Chênh gia tốc thủy triều và giới hạn Roche chất lỏng. Đối chiếu ba mốc đầu bằng `tests/astro.test.ts`.
+4. **0.4.4** — Phá hủy tùy chọn, mảnh vỡ có hấp dẫn, kiểm thử động lượng và chạy tiếp JSON v2 trong `tests/destruction.test.ts`.
+5. **0.4.5** — Sao đôi và ba loại thiên thể đặc; kiểm tra quỹ đạo, bán kính và hấp thụ vật chất trong `tests/experiments.test.ts`.
+6. **0.4.6** — Bảy mẫu bổ sung. `e2e/astro.spec.ts` thử bật/tắt phá hủy, chỉnh bức xạ, đổi hệ và quan sát hố đen.
+
+Phase 5 vẫn là kế hoạch.

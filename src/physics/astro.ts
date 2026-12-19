@@ -45,10 +45,10 @@ interface Tide {
   inside: boolean
 }
 
-export function strongestTide(body: StarBody, bodies: StarBody[]): Tide | undefined {
+export function strongestTide(body: StarBody, bodies: StarBody[], minMassRatio = 0): Tide | undefined {
   let strongest: Tide | undefined
   for (const source of bodies) {
-    if (source.id === body.id) continue
+    if (source.id === body.id || source.massKg < minMassRatio*body.massKg) continue
     const distanceM = norm(sub(source.positionM,body.positionM))
     if (distanceM <= source.radiusM + body.radiusM) continue
     const accelerationMps2 = 2*G*source.massKg*body.radiusM/distanceM**3

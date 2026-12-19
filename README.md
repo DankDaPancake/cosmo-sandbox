@@ -4,14 +4,23 @@
 >
 > Astra 6.3 có thể đi xa đến đâu khi xây dựng một trình mô phỏng hấp dẫn 3D trên web? Dự án này kiểm chứng từng bước, từ độ chính xác của quỹ đạo đến khả năng tương tác theo thời gian thực. Các kết quả mô phỏng chỉ phục vụ thử nghiệm và học tập.
 
-Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 3 · Visual Experience** mở ở trạng thái tạm dừng với Mặt Trời, tám hành tinh và Mặt Trăng. Cần trình duyệt hỗ trợ WebGL2.
+Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 4 · Advanced Astrophysics · v0.4.6** mở ở trạng thái tạm dừng với Mặt Trời, tám hành tinh và Mặt Trăng. Cần trình duyệt hỗ trợ WebGL2.
+
+## Thử ngay trong Thư viện
+
+- **Trái Đất ở 1 AU:** mở **Vật lý thiên văn**, xem nhiệt độ cân bằng rồi thay hệ số phản xạ trong **Chỉnh sửa**. Bật **Hiển thị → Vùng ôn hòa (một sao)**. Chọn Mặt Trời, tăng công suất phát sáng gấp bốn lần và quan sát hai biên dịch ra xa gấp đôi.
+- **Va chạm hành tinh:** nhấn **Chạy** ở tốc độ 3 giờ/s, tạm dừng sau va chạm rồi chọn từng mảnh vỡ. Mở lại mẫu, tắt **Cho phép phá hủy** và chạy lại để so sánh với hợp nhất.
+- **Xé vỡ thủy triều:** xem khoảng cách từ Mặt Trăng tới Trái Đất và giới hạn Roche trước khi chạy. Giảm khối lượng Trái Đất rồi thử lại từ cùng vị trí.
+- **Hệ sao đôi:** quan sát hai sao quay quanh khối tâm. Ba mẫu còn lại đặt một hành tinh quanh **sao lùn trắng**, **sao neutron** hoặc **hố đen**. Có thể thêm từng loại từ **Thêm thiên thể**.
+
+Các mẫu phá hủy bật sẵn phân mảnh. **Đặt lại** trở về Hệ Mặt Trời; mở lại mẫu trong Thư viện để lặp thí nghiệm. Nhiệt độ cân bằng, giới hạn Roche và hố đen đều có [giới hạn mô hình](docs/PHYSICS.md).
 
 ## Quan sát và lưu thí nghiệm
 
 1. Chọn **Trái Đất → Cận cảnh**. Bật **Bay quanh** để camera di chuyển ngay cả khi tạm dừng. Chọn Sao Thổ để xem vành đai. Trong cận cảnh, kéo cả trên bề mặt để xoay camera. Nhấn **Góc nhìn ban đầu** để quay về vùng trong và kéo thả thiên thể.
 2. Trong **Hiển thị**, thử tắt rồi bật khí quyển, mây, vành đai, Ngân Hà, hào quang và quầng sáng. Nhấn **Chạy** để thấy bề mặt tự quay theo thời gian mô phỏng. Xem [nguồn dữ liệu và giới hạn hình ảnh](docs/TECHNICAL_DESIGN.md).
-3. Trong cảnh Hệ Mặt Trời, mở **Thư viện**, đặt tên và nhấn **Lưu hệ**. Chọn tên bản lưu để mở lại. Ba mẫu có sẵn: Hệ Mặt Trời, các hành tinh trong, Trái Đất và Mặt Trăng. Lưu trước khi mở mẫu, đổi cảnh hoặc tải lại trang.
-4. Bản lưu nằm trong IndexedDB của trình duyệt tại địa chỉ đang dùng. Xóa dữ liệu trang có thể làm mất bản lưu. Dùng **Xuất JSON** để sao lưu hoặc chuyển máy; chọn **Nhập JSON** để khôi phục tệp v1 (tối đa 1 MiB). Hệ mở lại ở trạng thái tạm dừng, với thời gian, tốc độ, thiên thể đang chọn và dữ liệu vật lý đã lưu. Camera, hiệu ứng, vệt cũ và dự báo không nằm trong tệp.
+3. Trong cảnh Hệ Mặt Trời, mở **Thư viện**, đặt tên và nhấn **Lưu hệ**. Chọn tên bản lưu để mở lại. Ngoài bảy thí nghiệm trên còn có Hệ Mặt Trời, các hành tinh trong, Trái Đất và Mặt Trăng. Lưu trước khi mở mẫu, đổi cảnh hoặc tải lại trang.
+4. Bản lưu nằm trong IndexedDB của trình duyệt tại địa chỉ đang dùng. Xóa dữ liệu trang có thể làm mất bản lưu. Dùng **Xuất JSON** để sao lưu v2 hoặc chuyển máy; chọn **Nhập JSON** để khôi phục tệp v1 hoặc v2 (tối đa 1 MiB). Hệ mở lại ở trạng thái tạm dừng, với thời gian, tốc độ, thiên thể đang chọn và dữ liệu vật lý đã lưu. Camera, hiệu ứng, vệt cũ và dự báo không nằm trong tệp.
 
 ## Thử thay đổi Hệ Mặt Trời
 

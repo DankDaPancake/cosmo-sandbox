@@ -10,7 +10,8 @@ const status = {dark:'Không có nguồn sáng', cold:'Ít bức xạ', temperat
 
 export function AstroPanel({lab}:{lab:SolarLab}) {
   const body = lab.selected
-  const bulk = properties(body), heat = radiation(body,lab.bodies), tide = strongestTide(body,lab.bodies)
+  const bulk = properties(body), heat = radiation(body,lab.bodies)
+  const tide = strongestTide(body,lab.bodies,10) ?? strongestTide(body,lab.bodies)
   const hole = body.template === BLACK_HOLE
   return <details className="astro">
     <summary>Vật lý thiên văn</summary>
@@ -32,12 +33,12 @@ export function AstroPanel({lab}:{lab:SolarLab}) {
     </>}
     {tide && <>
       <small>THỦY TRIỀU</small>
-      <dl><dt>Nguồn mạnh nhất</dt><dd>{tide.source.name}</dd>
+      <dl><dt>Nguồn thủy triều</dt><dd>{tide.source.name}</dd>
         <dt>Chênh gia tốc</dt><dd>{value(tide.accelerationMps2)} m/s²</dd>
-        {!hole && <><dt>Giới hạn Roche</dt><dd>{value(tide.rocheM/1000)} km</dd>
+        {!hole && tide.source.massKg >= 10*body.massKg && <><dt>Giới hạn Roche</dt><dd>{value(tide.rocheM/1000)} km</dd>
           <dt>Khoảng cách</dt><dd>{value(tide.distanceM/1000)} km</dd></>}
       </dl>
-      {!hole && tide.inside && <p className="warning">Bên trong giới hạn Roche của vệ tinh dạng lỏng.</p>}
+      {!hole && tide.source.massKg >= 10*body.massKg && tide.inside && <p className="warning">Bên trong giới hạn Roche của vệ tinh dạng lỏng.</p>}
     </>}
     {body.fractured && <p>Đã phân mảnh. Các mảnh có thể hợp nhất trở lại.</p>}
   </details>

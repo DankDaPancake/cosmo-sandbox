@@ -4,6 +4,15 @@ import {preset,presets} from '../src/simulation/saves'
 import {elements,energy,norm,add,scale} from '../src/physics/gravity'
 import {radiation} from '../src/physics/astro'
 
+test.each(['white','neutron'] as const)('accretion on %s retains the compact remnant radius',key=>{
+  const lab = new SolarLab(); lab.restore(preset(key))
+  const radiusM = lab.primary.radiusM, total = lab.primary.massKg+lab.selected.massKg
+  lab.move(lab.primary.positionM); lab.playing = true; lab.advance(1/168)
+  expect(lab.bodies).toHaveLength(1)
+  expect(lab.primary.massKg).toBe(total)
+  expect(lab.primary.radiusM).toBe(radiusM)
+})
+
 test('binary is a circular orbit about the barycentre and stable over a full orbit', () => {
   const lab = new SolarLab(); lab.restore(preset('binary'))
   const [a,b] = lab.bodies
@@ -13,8 +22,8 @@ test('binary is a circular orbit about the barycentre and stable over a full orb
   expect(elements([a!,b!]).eccentricity).toBeLessThan(1e-12)
   const start = energy(lab.bodies)
   lab.playing = true; lab.rate = 1
-  for (let i=0;i<125;i++) {
-    lab.advance(1)
+  for (let i=0;i<3000;i++) {
+    lab.advance(1/24)
     expect(Math.abs(energy(lab.bodies)/start-1)).toBeLessThan(1e-8)
   }
   expect(lab.days).toBe(125)

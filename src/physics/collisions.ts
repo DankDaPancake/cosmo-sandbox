@@ -1,6 +1,6 @@
 import { G } from '../core/units'
 import type { StarBody } from '../data/j2000'
-import { BLACK_HOLE, horizonM } from '../data/catalog'
+import { BLACK_HOLE, horizonM, NEUTRON, WHITE_DWARF } from '../data/catalog'
 import { accelerations, add, dot, norm, scale, sub } from './gravity'
 import { properties, strongestTide } from './astro'
 import { scatter, type FragmentBudget } from './fragments'
@@ -14,7 +14,9 @@ function merge(state: StarBody[], i: number, j: number, budget?: FragmentBudget)
   const drop = keep === a ? b : a
   const massKg = a.massKg + b.massKg
   const mix = (key: 'velocityMps' | 'positionM') => add(scale(a[key], a.massKg/massKg), scale(b[key], b.massKg/massKg))
-  const merged = { ...keep, massKg, radiusM: hole ? horizonM(massKg) : Math.cbrt(a.radiusM**3 + b.radiusM**3),
+  const compact = keep.template === NEUTRON || keep.template === WHITE_DWARF
+  const radiusM = hole ? horizonM(massKg) : compact ? keep.radiusM : Math.cbrt(a.radiusM**3 + b.radiusM**3)
+  const merged = { ...keep, massKg, radiusM,
     positionM: mix('positionM'), velocityMps: mix('velocityMps') }
   state[i] = merged
   state.splice(j, 1)
@@ -69,18 +71,19 @@ function drift(state: StarBody[], seconds: number, impacts: Impact[], budget?: F
 
 function disrupt(state:StarBody[], impacts:Impact[], budget:FragmentBudget) {
   if (state.length+4 > budget.maxBodies || budget.serial+4 > budget.maxSerial) return
-  for (const body of state) {
-    if (body.luminosityW || body.fractured || body.template === BLACK_HOLE) continue
-    const tide = strongestTide(body,state)
-    // The fluid Roche approximation assumes a small satellite, not two peers.
-    if (!tide?.inside || tide.source.massKg < 10*body.massKg) continue
+  // Evaluate every satellite at the same instant. Stable IDs decide priority when slots run out.
+  const ordered = [...state].sort((a,b)=>a.id-b.id)
+  const candidates = ordered.filter(b=>!b.luminosityW && !b.fractured && b.template !== BLACK_HOLE)
+    .map(body=>({body,tide:strongestTide(body,ordered,10)}))
+  const count = state.length
+  for (const {body,tide} of candidates) {
+    if (!tide?.inside) continue
     const axis = sub(body.positionM,tide.source.positionM)
     if (scatter(state,body,axis,properties(body).escapeMps,budget)) {
       impacts.push({survivor:body.id,created:4,message:`${body.name} bị xé vỡ do thủy triều từ ${tide.source.name}.`})
-      drift(state,0,impacts,budget)
-      return
     }
   }
+  if (state.length !== count) drift(state,0,impacts,budget)
 }
 
 function safeStep(state: StarBody[], remaining: number) {

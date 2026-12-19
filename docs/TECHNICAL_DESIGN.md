@@ -1,6 +1,6 @@
 # Kiến trúc Cosmo Sandbox
 
-## Hiện tại — Phase 3
+## Hiện tại — Phase 4
 
 Node.js 24, npm, Vite, TypeScript strict. `src/core/units.ts` chứa các hằng số và phép đổi đơn vị. Vitest chạy trong Node, Playwright kiểm tra các thao tác và phục hồi WebGL trên Chromium. Mỗi cảnh có một vòng lặp Three.js gọi `advance`, sau đó chiếu trạng thái sang cảnh. React đọc số liệu khoảng 10–12 lần/giây và cập nhật ngay khi nhận lệnh. Zustand chưa cần dùng ở quy mô này.
 
@@ -12,8 +12,8 @@ Node.js 24, npm, Vite, TypeScript strict. `src/core/units.ts` chứa các hằng
 | `physics/` | Trạng thái SI, lực cặp, bước KDK và chẩn đoán; không import DOM, Three.js, React hoặc Zustand |
 | `simulation/` | Sở hữu trạng thái đang chạy, lịch sử và dự báo trên bản sao |
 | `rendering/` | Một vòng vẽ Three.js WebGL2, camera và vệt quỹ đạo |
-| `data/j2000.ts` | Dữ kiện JPL và khởi tạo danh mục SI |
-| `main.tsx`, `Solar.tsx`, `Library.tsx` | React cho lựa chọn, bảng thông tin, thư viện và lệnh |
+| `data/j2000.ts`, `data/catalog.ts` | Dữ kiện JPL, thiên thể đặc và mẫu mảnh vỡ |
+| `main.tsx`, `Solar.tsx`, `AstroPanel.tsx`, `Library.tsx` | React cho lựa chọn, bảng thông tin, thư viện và lệnh |
 | `storage.ts` | Giao dịch IndexedDB của thư viện |
 
 Thiên thể có `massKg`, `radiusM`, `positionM` và `velocityMps`. Vector gồm ba số theo [quy ước SI](PHYSICS.md). Đặt lại xóa phần dư thời gian và lịch sử.
@@ -24,17 +24,23 @@ Thiên thể có `massKg`, `radiusM`, `positionM` và `velocityMps`. Vector gồ
 
 **Tỷ lệ hiển thị:** lấy hiệu giữa vị trí và gốc nhìn trong binary64, ánh xạ `(x,y,z) → (x,z,−y)`, chia cho số mét mỗi đơn vị cảnh trước khi đưa lên GPU. Mặc định 1 đơn vị cảnh = 1 AU. Dùng chung gốc cho camera, ánh sáng và các điểm vệt. Bán kính hiển thị có thể phóng đại độc lập với bán kính thật. Giải phóng tài nguyên GPU và listener khi tháo view.
 
-## Hiển thị và lưu trữ trong Phase 3
+## Hiển thị và lưu trữ
 
 **Nguồn:** `public/maps` chứa WebP 1.024 × 512. Dữ liệu đất liền từ [Natural Earth 1:110m](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson), [phạm vi công cộng](https://www.naturalearthdata.com/about/terms-of-use/). Các chi tiết địa hình, màu sắc, mây, vân khí và Ngân Hà do thuật toán tạo, chỉ mang tính minh họa. Muốn tạo lại, dùng Python với NumPy, SciPy và Pillow, chạy `python scripts/textures.py ne_110m_land.geojson` với tệp đã tải. Người chơi không cần Python.
 
 `src/rendering/appearance.ts` dùng chung bản đồ màu sRGB, mặt nạ mây tuyến tính, lưới và vật liệu phụ trong một cảnh. Chu kỳ và độ nghiêng xấp xỉ theo [bảng thông số NASA](https://nssdc.gsfc.nasa.gov/planetary/factsheet/); kinh tuyến ban đầu và hướng trục là quy ước đồ họa. Mây Trái Đất, viền khí quyển và vành đai chi tiết chỉ hiện khi bán kính trên màn hình lớn hơn 12 px. Lớp Ngân Hà dịch theo hướng nhìn, không biểu diễn tọa độ sao thực.
 
-Ánh sáng chính đến từ thiên thể mẫu Mặt Trời đầu tiên, không giảm theo khoảng cách để dễ quan sát. Nếu hệ không có sao, dùng nguồn sáng minh họa. Hào quang và quầng sáng dùng lớp cộng màu; quầng sáng làm mờ đĩa sao trước ở ba độ rộng. Không tính tán xạ vật lý, bóng che khuất hay độ sáng HDR toàn cảnh. Camera bay quanh dùng thời gian thực, tự quay bề mặt dùng thời gian mô phỏng.
+Đồ họa dùng tối đa hai nguồn mạnh nhất, chia cường độ theo công suất và không giảm theo khoảng cách để dễ quan sát. Nếu hệ không có sao, dùng nguồn sáng minh họa. Phép tính nhiệt trong `physics/astro.ts` dùng mọi nguồn và khoảng cách SI. Hào quang và quầng sáng dùng lớp cộng màu; quầng sáng làm mờ đĩa sao trước ở ba độ rộng. Không tính tán xạ vật lý, bóng che khuất hay độ sáng HDR toàn cảnh. Camera bay quanh dùng thời gian thực, tự quay bề mặt dùng thời gian mô phỏng.
+
+**Phá hủy:** `simulation/experiments.ts` khởi tạo bảy mẫu lý tưởng hóa. `physics/collisions.ts` cấp ngân sách cục bộ cho `physics/fragments.ts`; chỉ sau khi cả bước hợp lệ mới ghi bộ đếm ID, lựa chọn và lịch sử. Dự báo dừng trước bước có sự kiện. Xem [công thức và giới hạn](PHYSICS.md).
+
+**JSON v2:** trường `destruction` cho cả hệ; `luminosityW`, `albedo` và dấu `fractured` tùy chọn cho từng vật. Dùng ID mẫu 901–904 cho sao lùn trắng, sao neutron, hố đen và mảnh vỡ. Bộ đọc v1 chỉ nhận danh mục cũ, bổ sung thông số mặc định và tắt phá hủy. Các giá trị suy ra từ trạng thái hiện tại không lưu riêng.
 
 **Lưu hệ:** `src/simulation/saves.ts` kiểm tra phiên bản, giới hạn số lượng, mẫu gốc, ID, đại lượng SI và đồng hồ trước khi thay toàn bộ hệ. `snapshot()` sao chép cả phần dư bước và bộ đếm ID. `restore()` tạm dừng, hủy theo dõi, xóa vệt và dự báo rồi ghi mẫu mới. Hệ con khởi tạo từ J2000 sau khi trừ vị trí và vận tốc khối tâm của nhóm. `src/storage.ts` lưu từng bản bằng khóa tăng tự động; xuất nhập JSON độc lập với IndexedDB.
 
 ## Hiệu năng
+
+**Phase 4:** cùng kịch bản 100 thiên thể bên dưới, hai lần đo đều đạt 54,5 FPS, trung vị 16,7 ms, p95 33,3 ms và p99 33,4 ms. Mẫu đo dùng chế độ hợp nhất mặc định, không đại diện cho chi phí khi nhiều vật đang tiếp cận gần.
 
 **Phase 3:** với cùng cấu hình và kịch bản dưới đây, sau khi chuyển nền Ngân Hà từ lưới cầu sang lớp CSS, hai lần đo đạt 60,0 và 57,1 FPS. Lần cuối có trung vị 16,7 ms, p95 16,8 ms và p99 33,3 ms. Chỉ đo góc nhìn toàn hệ; cảnh cận có nhiều chi tiết hơn.
 

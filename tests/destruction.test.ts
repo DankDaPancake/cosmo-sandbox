@@ -22,6 +22,37 @@ function totals(bodies:StarBody[]) {
     scale:bodies.reduce((s,b)=>s+b.massKg*norm(b.velocityMps),0)}
 }
 
+test.each([true,false])('all satellites already inside Roche break before drifting (reverse=%s)',reverse=>{
+  const state = preset('roche'), [earth,moon] = state.bodies
+  earth!.positionM=[0,0,0]; earth!.velocityMps=[0,0,0]
+  moon!.positionM=[18300000,0,0]; moon!.velocityMps=[8000,0,0]
+  state.bodies.push({...moon!,id:1001,positionM:[-18300000,0,0],velocityMps:[-8000,0,0]})
+  if (reverse) state.bodies.reverse()
+  const events = advanceSystem(state.bodies,3600,undefined,{serial:1,maxSerial:20,maxBodies:100})
+  expect(events.filter(e=>e.created).map(e=>e.survivor)).toEqual([301,1001])
+})
+
+test('a closer peer cannot mask the primary responsible for disruption',()=>{
+  const state = preset('roche'), [earth,moon] = state.bodies
+  earth!.positionM=[0,0,0]; earth!.velocityMps=[0,0,0]
+  moon!.positionM=[18300000,0,0]; moon!.velocityMps=[8000,0,0]
+  state.bodies.push({...moon!,id:1001,positionM:[18300000,0,3700000],velocityMps:[8000,0,3000]})
+  const events = advanceSystem(state.bodies,1,undefined,{serial:1,maxSerial:20,maxBodies:100})
+  expect(events.find(e=>e.created)?.message).toContain('Trái Đất')
+})
+
+test.each(['impact','roche'] as const)('%s conserves momentum through all events for 24 ticks',key=>{
+  const lab = new SolarLab(); lab.restore(preset(key)); lab.rate=1; lab.playing=true
+  const start = totals(lab.bodies)
+  for (let i=0;i<24;i++) {
+    lab.advance(1/24)
+    const now = totals(lab.bodies)
+    expect(Math.abs(now.mass/start.mass-1)).toBeLessThan(1e-14)
+    expect(norm(sub(now.momentum,start.momentum))/start.scale).toBeLessThan(1e-13)
+  }
+  expect(lab.days).toBe(1)
+})
+
 test('swept energetic impact preserves momentum, follows survivor and replays after JSON', () => {
   const lab = new SolarLab(), initial = collision()
   lab.restore(initial); lab.followId = 301
