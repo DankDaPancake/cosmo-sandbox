@@ -6,6 +6,8 @@
 
 Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 5 · Universe Exploration · v0.5.6** mở ở trạng thái tạm dừng với Mặt Trời, tám hành tinh và Mặt Trăng. Cần trình duyệt hỗ trợ WebGL2.
 
+**Ngôn ngữ:** Lần đầu mở, giao diện dùng **English**. Chọn **Tiếng Việt** ở góc trên bên phải để làm theo hướng dẫn bên dưới. Có thể đổi ngôn ngữ ngay khi mô phỏng đang chạy. Trình duyệt ghi nhớ lựa chọn trên thiết bị; nếu bộ nhớ bị chặn, lựa chọn chỉ có hiệu lực đến khi tải lại trang. Ô tìm kiếm nhận cả `Earth` và `trai dat`.
+
 ## Khám phá vũ trụ
 
 1. Chọn **Cận cảnh** để quan sát Trái Đất. Nhấn **Bản đồ vũ trụ** hoặc thu nhỏ đến giới hạn của hệ. Đồng hồ tạm dừng. Kéo để xoay, dùng bánh xe, hai ngón tay hoặc nút **+ / −** để thay đổi cự ly. Các vòng trên bản đồ gần có bán kính 5, 10 và 15 năm ánh sáng.

@@ -37,15 +37,16 @@ export class Universe {
 
   reset() { this.lab.restore(initial(this.active)) }
 
-  search(text:string):Destination[] {
+  search(text:string,alias?:(name:string)=>string):Destination[] {
     const query = fold(text.trim())
     if (!query) return []
-    const results:Destination[] = sites.filter(s=>fold(s.name).includes(query) || String(s.seed)===query)
+    const matches=(name:string)=>fold(name).includes(query) || (alias && fold(alias(name)).includes(query))
+    const results:Destination[] = sites.filter(s=>matches(s.name) || String(s.seed)===query)
       .map(site=>({site,name:site.name}))
     for (const site of sites) {
       const state = site.id===this.active.id ? this.lab : this.visits.get(site.id)
       for (const b of state?.bodies ?? []) {
-        if (fold(b.name).includes(query) && b.name!==site.name) results.push({site,name:b.name,bodyId:b.id})
+        if (matches(b.name) && b.name!==site.name) results.push({site,name:b.name,bodyId:b.id})
       }
     }
     return results

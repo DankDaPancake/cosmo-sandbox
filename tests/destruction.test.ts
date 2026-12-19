@@ -38,7 +38,7 @@ test('a closer peer cannot mask the primary responsible for disruption',()=>{
   moon!.positionM=[18300000,0,0]; moon!.velocityMps=[8000,0,0]
   state.bodies.push({...moon!,id:1001,positionM:[18300000,0,3700000],velocityMps:[8000,0,3000]})
   const events = advanceSystem(state.bodies,1,undefined,{serial:1,maxSerial:20,maxBodies:100})
-  expect(events.find(e=>e.created)?.message).toContain('Trái Đất')
+  expect(events.find(e=>e.created)).toMatchObject({kind:'tide',other:'Trái Đất'})
 })
 
 test.each(['impact','roche'] as const)('%s conserves momentum through all events for 24 ticks',key=>{
@@ -62,7 +62,7 @@ test('swept energetic impact preserves momentum, follows survivor and replays af
   lab.playing = true; lab.advance(1/24)
   expect(lab.error).toBe('')
   expect(lab.bodies).toHaveLength(5)
-  expect(lab.notice).toMatch(/phân mảnh/)
+  expect(lab.notice).toMatchObject({kind:'fragment',created:4})
   expect(lab.followId).toBe(399); expect(lab.selectedId).toBe(399)
   const after = totals(lab.bodies)
   expect(Math.abs(after.mass/before.mass-1)).toBeLessThan(1e-14)

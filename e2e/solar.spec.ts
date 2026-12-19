@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
+import {openVietnamese} from './vietnamese'
 
 test('touch selection, placement cancel and switching scenes on a phone',async ({browser}) => {
   const page = await browser.newPage({ viewport:{width:375,height:810}, hasTouch:true, isMobile:true })
-  await page.goto('/')
+  await openVietnamese(page)
   const button = (name: string) => page.getByRole('button',{name,exact:true})
   await button('Sao Hỏa').tap()
   await expect(page.getByLabel('Chọn thiên thể')).toHaveValue('499')
@@ -21,7 +22,7 @@ test('touch selection, placement cancel and switching scenes on a phone',async (
 })
 
 test('the overview keeps small planet meshes below 2500 triangles per frame', async ({page}) => {
-  await page.goto('/')
+  await openVietnamese(page)
   await page.getByRole('button',{name:'Toàn hệ'}).click()
   await expect(page.getByRole('button',{name:'Sao Hải Vương',exact:true})).toBeVisible()
   const triangles = await page.evaluate(async () => {
@@ -41,7 +42,7 @@ test('the overview keeps small planet meshes below 2500 triangles per frame', as
 })
 
 test('forecast is cleared when changing target; focus keeps the Moon in frame on playback', async ({page}) => {
-  await page.goto('/')
+  await openVietnamese(page)
   const button = (name: string) => page.getByRole('button',{ name, exact: true })
   await button('Dự báo đường bay').click()
   await expect(page.getByText(/Dự báo: 30 ngày/)).toBeVisible()
@@ -61,7 +62,7 @@ test('catalog, focus, velocity editor, camera, insert, clone, delete and reset',
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
-  await page.goto('/')
+  await openVietnamese(page)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const picker = page.getByLabel('Chọn thiên thể')
   await expect(picker.locator('option')).toHaveCount(10)
@@ -105,7 +106,7 @@ test('catalog, focus, velocity editor, camera, insert, clone, delete and reset',
 })
 
 test('drag a planet onto the star, play to merge and restore the initial system', async ({ page }) => {
-  await page.goto('/')
+  await openVietnamese(page)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await expect(button('Sao Hỏa')).toBeVisible()
   const planet = await button('Sao Hỏa').boundingBox()

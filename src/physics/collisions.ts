@@ -5,7 +5,10 @@ import { accelerations, add, dot, norm, scale, sub } from './gravity'
 import { properties, strongestTide } from './astro'
 import { scatter, type FragmentBudget } from './fragments'
 
-interface Impact { survivor: number; removed?: number; message: string; created?: number }
+export interface Impact {
+  survivor:number; removed?:number; created?:number
+  kind:'fragment'|'merge'|'tide'; body:string; other:string
+}
 
 function merge(state: StarBody[], i: number, j: number, budget?: FragmentBudget): Impact {
   const a = state[i]!, b = state[j]!
@@ -25,10 +28,10 @@ function merge(state: StarBody[], i: number, j: number, budget?: FragmentBudget)
     const specificJkg = .5*(a.massKg/massKg)*(b.massKg/massKg)*dot(relative,relative)
     const bindingJkg = .6*G*massKg/merged.radiusM
     if (specificJkg > bindingJkg && scatter(state,merged,relative,Math.sqrt(2*specificJkg),budget)) {
-      return {survivor:keep.id,removed:drop.id,created:4,message:`${a.name} và ${b.name} va chạm, phân mảnh thành lõi và 4 mảnh vỡ.`}
+      return {survivor:keep.id,removed:drop.id,created:4,kind:'fragment',body:a.name,other:b.name}
     }
   }
-  return { survivor: keep.id, removed: drop.id, message: `${drop.name} đã hợp nhất với ${keep.name}.` }
+  return {survivor:keep.id,removed:drop.id,kind:'merge',body:drop.name,other:keep.name}
 }
 
 // Earliest intersection of the two physical spheres during a linear KDK drift.
@@ -80,7 +83,7 @@ function disrupt(state:StarBody[], impacts:Impact[], budget:FragmentBudget) {
     if (!tide?.inside) continue
     const axis = sub(body.positionM,tide.source.positionM)
     if (scatter(state,body,axis,properties(body).escapeMps,budget)) {
-      impacts.push({survivor:body.id,created:4,message:`${body.name} bị xé vỡ do thủy triều từ ${tide.source.name}.`})
+      impacts.push({survivor:body.id,created:4,kind:'tide',body:body.name,other:tide.source.name})
     }
   }
   if (state.length !== count) drift(state,0,impacts,budget)

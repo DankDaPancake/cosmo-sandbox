@@ -1,8 +1,9 @@
 import {test,expect,type Page} from '@playwright/test'
+import {openVietnamese} from './vietnamese'
 
 const button = (page:Page,name:string) => page.getByRole('button',{name,exact:true})
 test('temperate band follows the edited star and hides in a binary',async ({page})=>{
-  await page.goto('/')
+  await openVietnamese(page)
   await button(page,'Hiển thị').click()
   await page.getByLabel('Vùng ôn hòa').check()
   await page.keyboard.press('Escape')
@@ -25,7 +26,7 @@ test('measure temperature, change albedo and inspect the binary and compact obje
   const errors:string[] = []
   page.on('pageerror',err=>errors.push(err.message))
   page.on('response',res=>{ if (res.status()>=400) errors.push(res.url()) })
-  await page.goto('/')
+  await openVietnamese(page)
   await page.getByText('Vật lý thiên văn',{exact:true}).click()
   await expect(page.getByText('Vận tốc thoát')).toBeVisible()
   await expect(page.getByText('Trong vùng ôn hòa')).toBeVisible()
@@ -51,7 +52,7 @@ test('measure temperature, change albedo and inspect the binary and compact obje
 })
 
 test('play impact and Roche experiments and compare with merger mode',async ({page})=>{
-  await page.goto('/')
+  await openVietnamese(page)
   const picker = page.getByLabel('Chọn thiên thể')
   for (const name of ['Va chạm hành tinh','Xé vỡ thủy triều']) {
     await open(page,name)

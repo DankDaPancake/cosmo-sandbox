@@ -3,13 +3,18 @@ export const SOLAR_MASS_KG = 1.98847e30
 export const EARTH_MASS_KG = 5.9722e24
 const METRES_PER_AU = 149_597_870_700
 export const LIGHT_YEAR_M = 299_792_458 * 365.25 * 86400
-const distanceFormat = new Intl.NumberFormat('vi-VN',{maximumSignificantDigits:5})
+const distanceFormats = {
+  en:new Intl.NumberFormat('en-US',{maximumSignificantDigits:5}),
+  vi:new Intl.NumberFormat('vi-VN',{maximumSignificantDigits:5}),
+}
 
-export function formatDistance(metres:number) {
+export function formatDistance(metres:number,language:'en'|'vi'='en') {
+  const distanceFormat=distanceFormats[language]
   if (!Number.isFinite(metres) || metres < 0) throw new RangeError('Khoảng cách không hợp lệ.')
   if (metres < .01*METRES_PER_AU) return `${distanceFormat.format(metres/1000)} km`
   if (metres < .01*LIGHT_YEAR_M) return `${distanceFormat.format(metres/METRES_PER_AU)} AU`
-  return `${distanceFormat.format(metres/LIGHT_YEAR_M)} năm ánh sáng`
+  const years=distanceFormat.format(metres/LIGHT_YEAR_M)
+  return `${years} ${language==='vi' ? 'năm ánh sáng' : years==='1' ? 'light-year' : 'light-years'}`
 }
 
 export function auToMetres(distanceAu: number): number {

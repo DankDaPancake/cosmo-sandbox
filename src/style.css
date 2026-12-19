@@ -82,6 +82,7 @@ dialog::backdrop { background: #020510aa; }
 dialog input { width: 100%; padding: 10px; background: #070f19; border: 1px solid var(--line); border-radius: 8px; margin: 22px 0 12px; }
 output { color: var(--accent); font-size: 18px; overflow-wrap: anywhere; }
 header select { appearance: auto; margin-left: 14px; padding: 7px 10px; }
+header .language { margin-left: 0; font-size: 13px; }
 button[hidden] { display: none; }
 .solar-label { position: absolute; transform: translateX(-50%); border-color: transparent; background: #040917a6; text-shadow: 0 1px 4px black; font-size: 13px; padding: 2px 7px; white-space: nowrap; border-radius: 6px; }
 .solar-label.chosen { background: #10273b; border-color: currentColor; }
@@ -171,15 +172,20 @@ button[hidden] { display: none; }
   .solar-label { font-size: 11px; padding: 2px 4px; }
   .solar .legend { right: 56px; }
 }
-@media (max-width: 540px) {
+@media (max-width: 640px) {
   .tool span { display: none; }
   .tool { padding: 8px; }
   header select { padding: 8px 2px; margin-left: auto; }
   header { gap: 5px; padding-inline: 9px; }
   header h1 { font-size: 14px; }
+  header .mode { min-width: 0; }
+  header .language { font-size: 12px; }
   .brand { width: 22px; }
   footer { padding-inline: 8px; gap: 5px; }
   .play { font-size: 12px; }
   .clock { max-width: 100%; }
   time { overflow-wrap: anywhere; }
+}
+@media (max-width: 465px) {
+  header h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 }

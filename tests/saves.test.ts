@@ -54,7 +54,7 @@ test('presets load isolated systems, restore after mergers and discard stale tra
   lab.restore(save)
   expect(lab.bodies).toHaveLength(1)
   expect(lab.selected.id).toBe(399)
-  expect(lab.notice).toBe('')
+  expect(lab.notice).toBeNull()
   expect(lab.history.size).toBe(1)
   const copy = new SolarLab()
   copy.restore(save)

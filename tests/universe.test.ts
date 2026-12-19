@@ -14,9 +14,11 @@ test('subtract before scaling, preserve a metre at 1 AU and invert the axis mapp
   expect(scene.toArray()).toEqual([1,2,3].map(n=>n/149597870700))
   expect(norm(sub(fromScene(scene,origin),point))).toBeLessThan(1e-14)
   expect(LIGHT_YEAR_M).toBe(299792458*365.25*86400)
-  expect(formatDistance(384400000)).toBe('384.400 km')
+  expect(formatDistance(384400000)).toBe('384,400 km')
+  expect(formatDistance(384400000,'vi')).toBe('384.400 km')
   expect(formatDistance(auToMetres(1))).toBe('1 AU')
-  expect(formatDistance(LIGHT_YEAR_M*4.25)).toBe('4,25 năm ánh sáng')
+  expect(formatDistance(LIGHT_YEAR_M*4.25)).toBe('4.25 light-years')
+  expect(formatDistance(LIGHT_YEAR_M*4.25,'vi')).toBe('4,25 năm ánh sáng')
 })
 
 test('seeds reproduce local systems independently of visit order and JSON reconstruction',()=>{

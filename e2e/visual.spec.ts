@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
+import {openVietnamese} from './vietnamese'
 import { readFile } from 'node:fs/promises'
 
 const button = (page: Page, name: string) => page.getByRole('button',{ name,exact:true })
 test('stellar bloom and corona can be controlled independently in close-up',async ({page}) => {
-  await page.goto('/')
+  await openVietnamese(page)
   await page.getByLabel('Chọn thiên thể').selectOption('10')
   await button(page,'Cận cảnh').click()
   await expect.poll(async () => (await button(page,'Mặt Trời').boundingBox())?.y).toBeGreaterThan(480)
@@ -21,7 +22,7 @@ test('stellar bloom and corona can be controlled independently in close-up',asyn
 
 test('blocked browser storage leaves the JSON download available',async ({page}) => {
   await page.addInitScript(() => Object.defineProperty(window,'indexedDB',{get(){throw new Error('blocked')}}))
-  await page.goto('/')
+  await openVietnamese(page)
   await button(page,'Thư viện').click()
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('bộ nhớ')
   const ready = page.waitForEvent('download')
@@ -42,7 +43,7 @@ test('close-up, layers and camera motion leave the paused SI snapshot unchanged'
   page.on('pageerror',e => errors.push(e.message))
   page.on('console',m => {if (m.type()==='error') errors.push(m.text())})
   page.on('response',r => {if (r.status() >= 400) errors.push(r.url())})
-  await page.goto('/')
+  await openVietnamese(page)
   const initial = await exportState(page)
   await button(page,'Cận cảnh').click()
   await expect(button(page,'Trái Đất')).toBeInViewport()
@@ -76,7 +77,7 @@ test('close-up, layers and camera motion leave the paused SI snapshot unchanged'
 })
 
 test('static focus cannot zoom through Earth', async ({page}) => {
-  await page.goto('/')
+  await openVietnamese(page)
   await button(page,'Lấy nét').click()
   await expect(button(page,'Mặt Trăng')).toBeInViewport()
   await button(page,'Phóng to').evaluate(el => {
@@ -86,7 +87,7 @@ test('static focus cannot zoom through Earth', async ({page}) => {
 })
 
 test('save across reload, open preset, delete, reject malformed and import valid JSON', async ({page}) => {
-  await page.goto('/')
+  await openVietnamese(page)
   await button(page,'Nhân bản').click()
   const snapshot = await exportState(page)
   await button(page,'Thư viện').click()

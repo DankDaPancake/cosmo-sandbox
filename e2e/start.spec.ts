@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
+import {openVietnamese} from './vietnamese'
 
 test('trang khởi động đổi AU sang km và báo lỗi khi nhập sai', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/')
+  await openVietnamese(page)
   await expect(page.getByRole('heading', { name: 'Cosmo Sandbox' })).toBeVisible()
   await page.getByRole('button', { name: 'Đổi đơn vị' }).click()
   const input = page.getByLabel('Khoảng cách (AU)')
@@ -27,7 +28,7 @@ test('The First Orbit: presets, camera, time, mass, third planet and reset', asy
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
-  await page.goto('/')
+  await openVietnamese(page)
   await page.getByLabel('Chọn mô phỏng').selectOption('first')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const clock = page.locator('time')
@@ -77,7 +78,7 @@ test('The First Orbit: presets, camera, time, mass, third planet and reset', asy
 test('missing WebGL2 leaves conversion available and stops simulation', async ({ browser }) => {
   const page = await browser.newPage()
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null })
-  await page.goto('/')
+  await openVietnamese(page)
   await expect(page.getByRole('alert')).toContainText('WebGL2')
   await expect(page.getByRole('button', { name: 'Chạy' })).toBeDisabled()
   await page.getByRole('button', { name: 'Đổi đơn vị' }).click()
@@ -86,7 +87,7 @@ test('missing WebGL2 leaves conversion available and stops simulation', async ({
 })
 
 test('context loss pauses playback and restores a usable scene', async ({ page }) => {
-  await page.goto('/')
+  await openVietnamese(page)
   await page.getByRole('button', { name: 'Chạy' }).click()
   await page.locator('canvas').evaluate(canvas => {
     if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Missing simulation canvas')

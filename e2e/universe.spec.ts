@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test'
+import {openVietnamese} from './vietnamese'
 
 const button = (page:Page,name:string)=>page.getByRole('button',{name,exact:true})
 
@@ -7,7 +8,7 @@ test('travel by map, edit a system, return by search and revisit a bookmark',asy
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
-  await page.goto('/')
+  await openVietnamese(page)
   const click = (name:string)=>button(page,name).click()
   const picker = page.getByLabel('Chọn thiên thể')
   await click('Nhân bản')
@@ -53,7 +54,7 @@ test('galaxy opens a different neighborhood and touch travel survives blocked st
   test.setTimeout(60000)
   const page = await browser.newPage({viewport:{width:1280,height:720},hasTouch:true})
   await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}}))
-  await page.goto('/')
+  await openVietnamese(page)
   const tap = (name:string)=>button(page,name).tap()
   await tap('Bản đồ vũ trụ'); await tap('Thiên hà')
   await expect(button(page,'Chọn Lam Vũ')).toBeInViewport()
@@ -86,7 +87,7 @@ test('galaxy opens a different neighborhood and touch travel survives blocked st
 })
 
 test('zoom crosses scale boundaries, preserving display and physical state',async ({page})=>{
-  await page.goto('/')
+  await openVietnamese(page)
   const out=button(page,'Thu nhỏ')
   await page.getByLabel('Nhãn',{exact:true}).uncheck()
   await button(page,'Nhân bản').click()
@@ -101,10 +102,10 @@ test('zoom crosses scale boundaries, preserving display and physical state',asyn
 })
 
 test('distance converter handles light years, kilometres and decimal commas',async ({page})=>{
-  await page.goto('/')
+  await openVietnamese(page)
   await button(page,'Đổi đơn vị').click()
   const units=page.getByLabel('Đơn vị gốc')
-  await units.selectOption('năm ánh sáng')
+  await units.selectOption({label:'năm ánh sáng'})
   await page.getByLabel('Khoảng cách (năm ánh sáng)').fill('0,5')
   await expect(page.locator('#result')).toHaveText('4.730.365.236.290 km')
   await units.selectOption('km')
@@ -113,7 +114,7 @@ test('distance converter handles light years, kilometres and decimal commas',asy
 })
 
 test('returning to an isolated moon experiment keeps both bodies visible',async ({page})=>{
-  await page.goto('/')
+  await openVietnamese(page)
   const click=(name:string)=>button(page,name).click()
   await click('Thư viện'); await click('Trái Đất và Mặt Trăng')
   await expect(button(page,'Mặt Trăng')).toBeInViewport()
@@ -124,7 +125,7 @@ test('returning to an isolated moon experiment keeps both bodies visible',async 
 })
 
 test('search brings a target outside a zoomed neighborhood back into view',async ({page})=>{
-  await page.goto('/')
+  await openVietnamese(page)
   await button(page,'Bản đồ vũ trụ').click()
   await expect(page.locator('.map-scale')).toContainText('43 năm ánh sáng')
   for(let i=0;i<5;i++) await button(page,'Phóng to').click()
@@ -136,7 +137,7 @@ test('search brings a target outside a zoomed neighborhood back into view',async
 
 test('temporary bookmarks outlive switching to First Orbit',async ({page})=>{
   await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}}))
-  await page.goto('/')
+  await openVietnamese(page)
   await button(page,'Bản đồ vũ trụ').click(); await button(page,'Đánh dấu').click()
   await page.getByLabel('Chọn mô phỏng').selectOption('first')
   await page.getByLabel('Chọn mô phỏng').selectOption('solar')
@@ -147,7 +148,7 @@ test('temporary bookmarks outlive switching to First Orbit',async ({page})=>{
 test('a tall viewport keeps the local region until explicit zoom',async ({page})=>{
   await page.setViewportSize({width:851,height:2160})
   await page.emulateMedia({reducedMotion:'reduce'})
-  await page.goto('/')
+  await openVietnamese(page)
   await button(page,'Bản đồ vũ trụ').click()
   await expect(page.locator('.map-scale')).toContainText('163,87 năm ánh sáng')
   await expect(button(page,'Chọn Tau Ceti')).toBeInViewport()

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { auToMetres, formatDistance, G } from '../core/units'
+import { auToMetres, G } from '../core/units'
+import {locales,type Locale} from '../i18n'
 import type {Site} from '../data/atlas'
 import {atlasScene} from './atlasScene'
 import type { StarBody } from '../data/j2000'
@@ -43,7 +44,6 @@ function createVisual(b: StarBody, scene: T.Scene, host: HTMLElement, sphere: T.
   trail.frustumCulled = false
   scene.add(mesh, track, trail)
   const label = document.createElement('button')
-  label.textContent = b.name
   label.className = 'solar-label'
   label.style.color = b.color
   label.onclick = select
@@ -69,6 +69,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   const camera = new T.PerspectiveCamera(43, 1, 1e-7, 1000)
   const controls = new OrbitControls(camera,canvas)
   let atlas:ReturnType<typeof atlasScene>|undefined
+  let ui=locales.en
   controls.enablePan = false
   controls.minDistance = 1e-8
   controls.maxDistance = 500
@@ -183,7 +184,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     controls.autoRotate=false
     for (const item of visuals.values()) item.label.hidden=true
     galaxy.hidden=true
-    atlas ??= atlasScene(host,canvas,renderer,pickSite,changeScale)
+    atlas ??= atlasScene(host,canvas,renderer,pickSite,changeScale,ui)
     atlas.show(site,wide)
   }
   function leaveMap(arrive:boolean) {
@@ -343,7 +344,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
         visuals.set(id,item)
       }
       const { mesh, track, trail, label } = item
-      if (changed) label.textContent = body.name
+      if (changed) label.textContent = ui.name(body.name)
       const position = local(body.positionM)
       mesh.position.copy(position)
       const ndc = position.clone().project(camera)
@@ -358,7 +359,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
       item.draw(lab.days,item.radius,display,light.position,camera)
       item.screen.set((ndc.x+1)*width/2,(1-ndc.y)*height/2)
       item.visible = Math.abs(ndc.x)<1 && Math.abs(ndc.y)<1 && Math.abs(ndc.z)<1
-      const half = Math.min(width/2,Math.max(38,body.name.length*3.9+10))
+      const half = Math.min(width/2,Math.max(38,label.textContent!.length*3.9+10))
       const x = Math.max(half,Math.min(width-half,item.screen.x)), y=item.screen.y+item.radius+7
       const overlap = occupied.some(p => Math.abs(p.x-x)<p.half+half && Math.abs(p.y-y)<29)
       label.hidden = !display.labels || !item.visible || overlap || (portrait && id !== lab.selectedId)
@@ -399,7 +400,14 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   }
   renderer.setAnimationLoop(draw)
   return { overview, focus, frameNearby, select, display, place, explore, leaveMap,
-    distance:()=>formatDistance(camera.position.length()*AU),
+    distanceM:()=>camera.position.length()*AU,
+    setLocale(next:Locale) {
+      ui=next; atlas?.setLocale(next)
+      for (const body of lab.bodies) {
+        const item=visuals.get(body.id)
+        if (item) item.label.textContent=ui.name(body.name)
+      }
+    },
     flying: () => controls.autoRotate,
     fly() {
       if (!portrait) focus(true,true)

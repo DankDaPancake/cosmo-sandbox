@@ -48,6 +48,10 @@ Chỉ mục gồm 84 vị trí. `Universe` giữ một `SolarLab` và tối đa 
 
 `atlasScene` dùng chung WebGLRenderer và vòng vẽ của `solarScene`. Bản đồ sao gần lấy hiệu với tâm vùng bằng năm ánh sáng trước khi chiếu; cảnh hành tinh tiếp tục dùng mét và AU. Khi thu nhỏ qua giới hạn, đổi sang cảnh vùng rồi thiên hà. Các mức có camera riêng với hiệu ứng chuyển cự ly; không nội suy vị trí vật lý qua khoảng liên sao. Bản đồ dừng tích phân và ẩn nhãn cục bộ. Đĩa gồm 52.000 điểm minh họa cùng bốn nhóm điểm có kích thước khác nhau cho lõi và tinh vân. Các nút trên bản đồ là điểm đến; sao nền chỉ làm cảnh. Dấu trang lưu ID hệ trong `localStorage`, dùng bộ nhớ tạm khi bị chặn.
 
+## Ngôn ngữ giao diện
+
+`src/i18n.ts` cung cấp tiếng Anh mặc định và tiếng Việt qua React Context. Khóa `cosmo.language` trong `localStorage` lưu `en` hoặc `vi`. Khi đổi ngôn ngữ, cảnh Three.js cập nhật nhãn tại chỗ và giữ nguyên camera, đồng hồ, trạng thái SI cùng các dấu trang. Tên trong danh mục và bản lưu JSON giữ nguyên; giao diện dịch tên dựng sẵn khi hiển thị. Bộ tìm kiếm dùng tên gốc và tên tiếng Anh. Sự kiện va chạm lưu loại sự kiện và hai tên để có thể đổi ngôn ngữ ngay khi thông báo đang hiện.
+
 ## Hiệu năng
 
 **Phase 5:** `npm run bench` trên Chromium 161, i7-11800H, SwiftShader, canvas 958 × 576. Lần kiểm tra cuối với 100 thiên thể đạt 52,2 FPS (trung vị 16,7 ms, p95 33,3 ms, p99 33,4 ms). Xoay thiên hà đạt 33,2 FPS (trung vị 33,3 ms, p95 và p99 33,4 ms). Đây là phép đo trên trình kết xuất phần mềm, dưới mục tiêu 60 FPS. Không suy rộng sang GPU điện thoại.

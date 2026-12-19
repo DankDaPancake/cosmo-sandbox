@@ -1,7 +1,7 @@
 import { auToMetres, G } from '../core/units'
 import { solarSystem, type StarBody } from '../data/j2000'
 import { BLACK_HOLE, catalog, horizonM, instance } from '../data/catalog'
-import { advanceSystem } from '../physics/collisions'
+import { advanceSystem, type Impact } from '../physics/collisions'
 import { add, norm, scale, sub, type Vec } from '../physics/gravity'
 import { DAY } from './lab'
 import { checkBounds, decode, MAX_BODIES, MAX_SERIAL, MAX_TICKS, type Snapshot } from './saves'
@@ -18,7 +18,7 @@ export class SolarLab {
   rate = 7
   limited = false
   actualRate = 0
-  notice = ''
+  notice:Impact|null = null
   error = ''
   revision = 0
   prediction: Vec[] = []
@@ -71,7 +71,7 @@ export class SolarLab {
 
   private changed() {
     this.prediction = []
-    this.error = this.notice = ''
+    this.error = ''; this.notice = null
     this.limited = false
     this.actualRate = 0
     this.revision++
@@ -194,7 +194,7 @@ export class SolarLab {
           this.serial += impact.created ?? 0
           if (impact.removed !== undefined) this.history.delete(impact.removed)
           this.history.delete(impact.survivor)
-          this.notice = impact.message
+          this.notice = impact
           this.revision++
         }
         if (this.ticks % 6 === 0) this.record()

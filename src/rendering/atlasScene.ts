@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {randomSource} from '../core/random'
-import {formatDistance,LIGHT_YEAR_M} from '../core/units'
+import {LIGHT_YEAR_M} from '../core/units'
+import type {Locale} from '../i18n'
 import {regions,neighborhood,spiral,type Site} from '../data/atlas'
 import {sub,type Vec} from '../physics/gravity'
 
@@ -60,7 +61,7 @@ function galaxy() {
 
 // The map shares the local renderer and animation loop, but has its own origin in light years.
 export function atlasScene(host:HTMLElement,canvas:HTMLCanvasElement,renderer:T.WebGLRenderer,
-  onPick:(site:Site)=>void,changeScale:(galactic:boolean)=>void) {
+  onPick:(site:Site)=>void,changeScale:(galactic:boolean)=>void,ui:Locale) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(43,1,.001,500000)
   const controls = new OrbitControls(camera,canvas)
   controls.enablePan=false; controls.enabled=false
@@ -80,6 +81,14 @@ export function atlasScene(host:HTMLElement,canvas:HTMLCanvasElement,renderer:T.
   let aspectFactor=1
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const position = (site:Site)=>map(wide ? site.positionLy : sub(site.positionLy,regions[region]!.positionLy))
+  function setLocale(next:Locale) {
+    ui=next
+    markers.forEach((el,i)=>{
+      const name=ui.name(list[i]!.name)
+      el.textContent=name
+      el.setAttribute('aria-label',`${ui.t('Select','Chọn')} ${name}`)
+    })
+  }
   function animate(distance:number,centre:T.Vector3,seconds:number) {
     startDistance = controls.getDistance(); goal=distance; elapsed=0; duration=reduced.matches ? 0 : seconds
     startFocus.copy(controls.target); focus.copy(centre)
@@ -115,10 +124,10 @@ export function atlasScene(host:HTMLElement,canvas:HTMLCanvasElement,renderer:T.
     markers.splice(0).forEach(el=>el.remove())
     for (const s of list) {
       const el=document.createElement('button')
-      el.className='map-marker'; el.textContent=s.name; el.hidden=true
-      el.setAttribute('aria-label',`Chọn ${s.name}`)
+      el.className='map-marker'; el.hidden=true
       el.onclick=()=>onPick(s); host.append(el); markers.push(el)
     }
+    setLocale(ui)
     fitViewport(Math.max(1,host.clientHeight/Math.max(1,host.clientWidth)))
     controls.target.copy(position(regions[region]!))
     camera.position.set(-.16,1,.56).setLength((wide ? 12000 : 2)*aspectFactor).add(controls.target)
@@ -147,7 +156,7 @@ export function atlasScene(host:HTMLElement,canvas:HTMLCanvasElement,renderer:T.
     if (!goal && ((!wide && distance>=controls.maxDistance*.999) || (wide && distance<controls.minDistance*1.0125))) changeScale(!wide)
     camera.aspect=w/h; camera.near=distance*.0001
     camera.updateProjectionMatrix(); camera.updateMatrixWorld()
-    const text=`Cự ly · ${formatDistance(distance*LIGHT_YEAR_M)}`
+    const text=`${ui.t('Distance','Cự ly')} · ${ui.distance(distance*LIGHT_YEAR_M)}`
     if (scale.textContent!==text) scale.textContent=text
     const occupied:T.Vector2[]=[]
     const chosen=wide ? regions[selected.region]! : selected
@@ -169,7 +178,7 @@ export function atlasScene(host:HTMLElement,canvas:HTMLCanvasElement,renderer:T.
     active=controls.enabled=false; scale.hidden=true
     markers.forEach(el=>{el.hidden=true})
   }
-  return {show,draw,hide, get active(){return active},
+  return {show,draw,hide,setLocale, get active(){return active},
     zoom(factor:number){goal=0;camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target); controls.update()},
     dispose(){
       controls.dispose(); markers.forEach(el=>el.remove()); scale.remove(); disk?.dispose()
