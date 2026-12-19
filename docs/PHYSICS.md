@@ -22,6 +22,10 @@ Tham khảo [JPL — đơn vị thiên văn](https://ssd.jpl.nasa.gov/astro_par.
 - Xử lý chồng lấn trước khi tính lực; tìm lần tiếp xúc sớm nhất trên từng đoạn trôi tuyến tính bằng bán kính thật. Hợp nhất mềm hoàn toàn: cộng khối lượng, cộng thể tích, lấy vị trí khối tâm và vận tốc bằng tổng động lượng chia tổng khối lượng. Giữ ID của vật nặng hơn. Động năng có thể giảm. Chưa có phân mảnh, nhiệt hay mô men quay.
 - Dự báo trên bản sao với cùng bước tính, tối đa `min(720, floor(100000/N²))` giờ; dừng trước bước có va chạm hoặc lỗi. Chọn lại, sửa hoặc chạy sẽ xóa dự báo. Elip gần đúng dùng trạng thái tức thời và được làm mới sau mỗi ba ngày mô phỏng hoặc khi sửa hệ.
 
+## Hiển thị và khôi phục · Phase 3
+
+Viền khí quyển, mây, vành đai, tự quay và ánh sáng không tham gia tích phân hay tính tiếp xúc. Mở mẫu con sẽ trừ trạng thái khối tâm của các vật đã chọn ở J2000; chuyển động tương đối ban đầu được giữ nguyên. Tệp JSON lưu trạng thái SI của hệ, số bước nguyên và phần dư để chạy tiếp. [Chi tiết định dạng và lớp hình ảnh](TECHNICAL_DESIGN.md).
+
 ## Mô hình Phase 1
 
 Hệ quán tính thuận tay phải, gốc tại khối tâm ban đầu, mặt phẳng XY, +Z hướng lên. Đặt `r = (1 AU, 0, 0)`, `μ = G(M+m)`, `v = (0, f√(μ/|r|), 0)`. Với cả vị trí và vận tốc tương đối, nhân `-m/(M+m)` cho sao và `M/(M+m)` cho hành tinh. Vận tốc tròn khoảng 29,78 km/s. Chu kỳ tham chiếu `T = 2π√(|r|³/μ)`.

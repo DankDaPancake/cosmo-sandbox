@@ -2,6 +2,8 @@ import { solarSystem, type StarBody } from '../data/j2000'
 import { add, scale, sub, type Vec } from '../physics/gravity'
 
 export const MAX_BODIES = 100
+export const MAX_TICKS = 1e15
+export const MAX_SERIAL = 1e12
 export const RATES = [1,7,15,30,60,120]
 export interface Snapshot {
   version: 1
@@ -22,12 +24,21 @@ function vector(value: unknown, bound: number): Vec {
   return [value[0],value[1],value[2]]
 }
 
+export function checkBounds(bodies:StarBody[]) {
+  for (const b of bodies) {
+    if (!(b.massKg > 0 && b.massKg <= 1e40 && b.radiusM > 0 && b.radiusM <= 1e15 &&
+      b.positionM.every(v => Math.abs(v) <= 1e30) && b.velocityMps.every(v => Math.abs(v) <= 1e15))) {
+      throw new RangeError('Dừng trước khi vượt giới hạn lưu trữ của hệ.')
+    }
+  }
+}
+
 export function decode(value: unknown): Snapshot {
   valid(value && typeof value === 'object')
   const {version,ticks,remainder,rate,serial,selectedId,bodies} = value as Snapshot
-  valid(version === 1 && Number.isSafeInteger(ticks) && ticks >= 0 && ticks < 1e14)
+  valid(version === 1 && Number.isSafeInteger(ticks) && ticks >= 0 && ticks <= MAX_TICKS)
   valid(Number.isFinite(remainder) && remainder >= 0 && remainder < 1 && RATES.includes(rate))
-  valid(Number.isSafeInteger(serial) && serial >= 0 && serial <= 1e9)
+  valid(Number.isSafeInteger(serial) && serial >= 0 && serial <= MAX_SERIAL)
   valid(Array.isArray(bodies) && bodies.length > 0 && bodies.length <= MAX_BODIES)
   const catalog = solarSystem()
   const ids = new Set<number>()

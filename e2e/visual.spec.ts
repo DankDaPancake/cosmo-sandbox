@@ -15,7 +15,18 @@ test('stellar bloom and corona can be controlled independently in close-up',asyn
   await page.setViewportSize({width:375,height:810})
   await button(page,'Thư viện').click()
   await expect(page.getByRole('dialog')).toBeInViewport()
+  expect(await button(page,'Lưu hệ').evaluate(el => el.clientHeight)).toBeLessThan(48)
   await page.screenshot({path:'test-results/library.png'})
+})
+
+test('blocked browser storage leaves the JSON download available',async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(window,'indexedDB',{get(){throw new Error('blocked')}}))
+  await page.goto('/')
+  await button(page,'Thư viện').click()
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('bộ nhớ')
+  const ready = page.waitForEvent('download')
+  await button(page,'Xuất JSON').click()
+  expect(JSON.parse(await readFile(await (await ready).path(),'utf8')).bodies).toHaveLength(10)
 })
 async function exportState(page: Page) {
   await button(page,'Thư viện').click()
@@ -37,6 +48,13 @@ test('close-up, layers and camera motion leave the paused SI snapshot unchanged'
   await expect(button(page,'Trái Đất')).toBeInViewport()
   await expect.poll(async () => (await button(page,'Trái Đất').boundingBox())?.y).toBeGreaterThan(480)
   await page.screenshot({path:'test-results/earth.png'})
+  const canvas = await page.locator('canvas').boundingBox()
+  const x = canvas!.x + canvas!.width/2, y = canvas!.y + canvas!.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x+40,y,{steps:4})
+  await page.mouse.up()
+  expect(await exportState(page)).toEqual(initial)
   await button(page,'Hiển thị').click()
   for (const name of ['Khí quyển','Mây','Vành đai','Ngân Hà','Hào quang']) {
     await page.getByLabel(name,{exact:true}).uncheck()
@@ -55,6 +73,16 @@ test('close-up, layers and camera motion leave the paused SI snapshot unchanged'
   await button(page,'Góc nhìn ban đầu').click()
   await expect(button(page,'Bay quanh')).toHaveAttribute('aria-pressed','false')
   expect(errors).toEqual([])
+})
+
+test('static focus cannot zoom through Earth', async ({page}) => {
+  await page.goto('/')
+  await button(page,'Lấy nét').click()
+  await expect(button(page,'Mặt Trăng')).toBeInViewport()
+  await button(page,'Phóng to').evaluate(el => {
+    for (let i=0; i<24; i++) (el as HTMLButtonElement).click()
+  })
+  await expect.poll(async () => (await button(page,'Trái Đất').boundingBox())?.y).toBeLessThan(1000)
 })
 
 test('save across reload, open preset, delete, reject malformed and import valid JSON', async ({page}) => {

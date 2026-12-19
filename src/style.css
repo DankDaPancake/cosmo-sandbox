@@ -112,6 +112,7 @@ button[hidden] { display: none; }
 .solar .library { width: min(440px,94vw); padding: 22px; }
 .solar .library .row { margin-bottom: 8px; }
 .solar .library form input { margin: 0; min-width: 0; }
+.solar .library form .play { white-space: nowrap; flex-shrink: 0; }
 .solar .library .row button:first-child { flex: 1; overflow-wrap: anywhere; }
 .solar .library small { display: block; margin: 18px 0 8px; }
 .solar .library [role=alert] { position: static; width: 100%; }

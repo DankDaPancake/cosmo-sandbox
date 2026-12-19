@@ -4,7 +4,14 @@
 >
 > Astra 6.3 có thể đi xa đến đâu khi xây dựng một trình mô phỏng hấp dẫn 3D trên web? Dự án này kiểm chứng từng bước, từ độ chính xác của quỹ đạo đến khả năng tương tác theo thời gian thực. Các kết quả mô phỏng chỉ phục vụ thử nghiệm và học tập.
 
-Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 2 · Interactive Solar System** mở ở trạng thái tạm dừng với Mặt Trời, tám hành tinh và Mặt Trăng. Cần trình duyệt hỗ trợ WebGL2.
+Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 3 · Visual Experience** mở ở trạng thái tạm dừng với Mặt Trời, tám hành tinh và Mặt Trăng. Cần trình duyệt hỗ trợ WebGL2.
+
+## Quan sát và lưu thí nghiệm
+
+1. Chọn **Trái Đất → Cận cảnh**. Bật **Bay quanh** để camera di chuyển ngay cả khi tạm dừng. Chọn Sao Thổ để xem vành đai. Trong cận cảnh, kéo cả trên bề mặt để xoay camera. Nhấn **Góc nhìn ban đầu** để quay về vùng trong và kéo thả thiên thể.
+2. Trong **Hiển thị**, thử tắt rồi bật khí quyển, mây, vành đai, Ngân Hà, hào quang và quầng sáng. Nhấn **Chạy** để thấy bề mặt tự quay theo thời gian mô phỏng. Xem [nguồn dữ liệu và giới hạn hình ảnh](docs/TECHNICAL_DESIGN.md).
+3. Trong cảnh Hệ Mặt Trời, mở **Thư viện**, đặt tên và nhấn **Lưu hệ**. Chọn tên bản lưu để mở lại. Ba mẫu có sẵn: Hệ Mặt Trời, các hành tinh trong, Trái Đất và Mặt Trăng. Lưu trước khi mở mẫu, đổi cảnh hoặc tải lại trang.
+4. Bản lưu nằm trong IndexedDB của trình duyệt tại địa chỉ đang dùng. Xóa dữ liệu trang có thể làm mất bản lưu. Dùng **Xuất JSON** để sao lưu hoặc chuyển máy; chọn **Nhập JSON** để khôi phục tệp v1 (tối đa 1 MiB). Hệ mở lại ở trạng thái tạm dừng, với thời gian, tốc độ, thiên thể đang chọn và dữ liệu vật lý đã lưu. Camera, hiệu ứng, vệt cũ và dự báo không nằm trong tệp.
 
 ## Thử thay đổi Hệ Mặt Trời
 

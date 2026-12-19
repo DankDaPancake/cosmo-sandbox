@@ -1,10 +1,14 @@
 # Cosmo Sandbox — Thiết kế sản phẩm
 
-**Đã duyệt:** Web 3D ưu tiên desktop, trọng tâm là thí nghiệm hấp dẫn. **Mốc hiện tại:** Phase 2, Interactive Solar System. [Lộ trình](ROADMAP.md) phân biệt mục tiêu với tính năng đã có.
+**Đã duyệt:** Web 3D ưu tiên desktop, trọng tâm là thí nghiệm hấp dẫn. **Mốc hiện tại:** Phase 3, Visual Experience. [Lộ trình](ROADMAP.md) phân biệt mục tiêu với tính năng đã có.
 
 ## Trải nghiệm cốt lõi
 
 Người chơi đặt một giả thuyết, thay đúng một thông số, chạy thời gian, quan sát rồi đặt lại để so sánh. Câu hỏi đầu tiên: *Điều gì xảy ra nếu một hành tinh đang quay tròn chạy nhanh hơn 50%?* Mỗi thí nghiệm dùng cùng trạng thái ban đầu để người chơi có thể lặp lại.
+
+### Quan sát và lưu thí nghiệm — v0.3.5
+
+Quan sát Trái Đất ở cự ly gần, thay đổi góc nhìn để phân biệt mặt ngày với mặt đêm. Tắt từng lớp hình ảnh trong khi tạm dừng để thấy hiệu ứng của chúng ở cùng thời điểm. Lưu hệ trước khi sửa, chạy thử rồi mở lại để so sánh. Các mẫu cô lập giúp tách chuyển động của Mặt Trăng khỏi ảnh hưởng của Mặt Trời. [Cách thao tác](../README.md) · [Giới hạn mô hình hiển thị](TECHNICAL_DESIGN.md).
 
 ### Hệ Mặt Trời — v0.2.5
 

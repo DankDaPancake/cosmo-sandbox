@@ -68,7 +68,7 @@ export function Solar() {
   const scene = view.current
   const placing = scene?.isPlacing()
   const b = lab.selected
-  const full = lab.bodies.length >= MAX_BODIES
+  const full = lab.full
   const centre = b.template === 301 && lab.find(399) || lab.primary
   function overview(all: boolean) {
     scene?.overview(all); setWide(all); update()

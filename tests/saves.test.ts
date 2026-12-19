@@ -56,4 +56,34 @@ test('presets load isolated systems, restore after mergers and discard stale tra
   expect(lab.selected.id).toBe(399)
   expect(lab.notice).toBe('')
   expect(lab.history.size).toBe(1)
+  const copy = new SolarLab()
+  copy.restore(save)
+  lab.playing = copy.playing = true
+  lab.advance(.125); copy.advance(.125)
+  expect(lab.snapshot()).toEqual(copy.snapshot())
+})
+
+test('the body limit applies even with unique IDs', () => {
+  const lab = new SolarLab()
+  const bodies = Array.from({length:101},(_,i) => ({...lab.selected,id:1001+i}))
+  const state = {...lab.snapshot(),serial:101,selectedId:1001,bodies}
+  lab.restore({...state,bodies:bodies.slice(0,100)})
+  expect(() => lab.restore(state)).toThrow()
+  expect(lab.bodies).toHaveLength(100)
+})
+
+test('high counters and mergers preserve a saveable state', () => {
+  const lab = new SolarLab()
+  lab.restore({...preset('moon'),ticks:99999999999999,serial:1000000000})
+  lab.duplicate()
+  lab.playing = true
+  lab.advance(.05)
+  expect(lab.snapshot().bodies).toHaveLength(3)
+  const system = preset('moon')
+  for (const b of system.bodies) { b.massKg = 6e39; b.positionM = [0,0,0] }
+  lab.restore(system)
+  lab.playing = true
+  lab.advance(.05)
+  expect(lab.snapshot()).toEqual(system)
+  expect(lab.error).toBeTruthy()
 })

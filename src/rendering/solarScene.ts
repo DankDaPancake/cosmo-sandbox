@@ -97,6 +97,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   const display = { enhanced: true, orbits: true, trails: true, labels: true, velocity: false,
     atmosphere:true,clouds:true,rings:true,galaxy:true,glow:true,bloom:true }
   let portrait = false
+  let focusId: number | null = null
   const cameraGoal = new T.Vector3()
   controls.addEventListener('start', () => { controls.autoRotate = false; targetDistance = 0; update() })
   let width = 1, height = 1, mode: 'inner'|'all'|'focus' = 'inner'
@@ -106,6 +107,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   const local = (p: Vec) => world(sub(p,originM.toArray()))
   function overview(all = false) {
     portrait = controls.autoRotate = false
+    focusId = null
     controls.minDistance = 1e-8
     lab.followId = null
     mode = all ? 'all' : 'inner'
@@ -129,6 +131,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   resize()
   function focus(follow: boolean, close = false) {
     const body = lab.selected
+    focusId = body.id
     portrait = close
     if (!close) controls.autoRotate = false
     mode = 'focus'
@@ -191,6 +194,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
       if (pos) { lab.insert(placing,pos); place(null); update() }
       return
     }
+    if (portrait) return
     const id = pick(p)
     if (id === undefined) return
     e.stopImmediatePropagation()
@@ -238,7 +242,8 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     } else originM.copy(destinationM)
     const rebased = !originM.equals(previousOriginM)
     previousOriginM.copy(originM)
-    controls.minDistance = lab.followId !== null ? Math.max(1e-8,lab.selected.radiusM/AU*1.25) : 1e-8
+    const centred = lab.followId !== null ? lab.selected : focusId !== null ? lab.find(focusId) : undefined
+    controls.minDistance = centred ? Math.max(1e-8,centred.radiusM/AU*1.25) : 1e-8
     controls.update(dt)
     camera.near = camera.position.length()*0.0001
     camera.updateProjectionMatrix()

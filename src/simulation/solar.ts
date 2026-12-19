@@ -3,7 +3,7 @@ import { solarSystem, type StarBody } from '../data/j2000'
 import { advanceSystem } from '../physics/collisions'
 import { add, norm, scale, sub, type Vec } from '../physics/gravity'
 import { DAY } from './lab'
-import { decode, MAX_BODIES, type Snapshot } from './saves'
+import { checkBounds, decode, MAX_BODIES, MAX_SERIAL, MAX_TICKS, type Snapshot } from './saves'
 
 const STEP = 3600
 export { MAX_BODIES }
@@ -48,6 +48,7 @@ export class SolarLab {
   find(id: number) { return this.bodies.find(b => b.id === id) }
   get selected() { return this.find(this.selectedId)! }
   get days() { return this.ticks * STEP / DAY }
+  get full() { return this.bodies.length >= MAX_BODIES || this.serial >= MAX_SERIAL }
   get primary() { return this.bodies.reduce((a,b) => a.massKg >= b.massKg ? a : b) }
   select(id: number) {
     if (!this.find(id)) return
@@ -80,7 +81,7 @@ export class SolarLab {
     const hours = Math.min(720, Math.floor(100000 / copy.length**2))
     for (let i = 0; i < hours; i++) {
       try {
-        if (advanceSystem(copy, STEP).length) break
+        if (this.ticks+i >= MAX_TICKS || advanceSystem(copy, STEP, checkBounds).length) break
       } catch (error) {
         if (error instanceof RangeError) break
         throw error
@@ -111,14 +112,15 @@ export class SolarLab {
   }
 
   move(positionM: Vec) {
-    if (!positionM.every(Number.isFinite)) throw new RangeError('Vị trí không hợp lệ.')
+    if (!positionM.every(v => Math.abs(v) <= 1e30)) throw new RangeError('Vị trí không hợp lệ.')
     this.selected.positionM = [...positionM]
     this.history.delete(this.selectedId)
     this.changed()
   }
 
   private append(body: StarBody) {
-    if (this.bodies.length >= MAX_BODIES) throw new RangeError('Đã đạt giới hạn 100 thiên thể.')
+    if (this.full) throw new RangeError('Đã đạt giới hạn thêm thiên thể.')
+    checkBounds([body])
     this.serial++
     const id = 1000 + this.serial
     this.bodies.push({ ...body, id, name: `${body.name.split(' · ')[0]} · ${this.serial}` })
@@ -155,7 +157,8 @@ export class SolarLab {
   advance(seconds: number) {
     if (!this.playing || seconds <= 0 || !Number.isFinite(seconds)) return
     if (this.prediction.length) this.prediction = []
-    const due = this.remainder + seconds * this.rate * DAY / STEP
+    const previousRemainder = this.remainder
+    const due = previousRemainder + seconds * this.rate * DAY / STEP
     const budget = Math.min(128, Math.max(1, Math.floor(12000 / this.bodies.length**2)))
     const count = Math.min(budget, Math.floor(due + 1e-10))
     const startTick = this.ticks
@@ -163,7 +166,8 @@ export class SolarLab {
     this.remainder = Math.max(0, due - Math.floor(due + 1e-10))
     for (let i = 0; i < count; i++) {
       try {
-        const impacts = advanceSystem(this.bodies, STEP)
+        if (this.ticks >= MAX_TICKS) throw new RangeError('Đã đạt giới hạn thời gian mô phỏng.')
+        const impacts = advanceSystem(this.bodies, STEP, checkBounds)
         this.ticks++
         for (const impact of impacts) {
           if (this.selectedId === impact.removed) this.selectedId = impact.survivor
@@ -177,6 +181,7 @@ export class SolarLab {
       } catch (error) {
         if (!(error instanceof RangeError)) throw error
         this.error = error.message
+        this.remainder = i === 0 ? previousRemainder : 0
         this.playing = false
         break
       }

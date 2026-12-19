@@ -64,7 +64,7 @@ function safeStep(state: StarBody[], remaining: number) {
   return h
 }
 
-export function advanceSystem(bodies: StarBody[], seconds: number) {
+export function advanceSystem(bodies: StarBody[], seconds: number, beforeCommit?: (next: StarBody[]) => void) {
   if (!Number.isFinite(seconds) || seconds <= 0) throw new RangeError('Bước tính không hợp lệ.')
   const state = bodies.map(b => ({ ...b }))
   const impacts: Impact[] = []
@@ -79,6 +79,7 @@ export function advanceSystem(bodies: StarBody[], seconds: number) {
     remaining -= h
   }
   if (state.some(b => ![...b.positionM,...b.velocityMps].every(Number.isFinite))) throw new RangeError('Trạng thái không hợp lệ.')
+  beforeCommit?.(state)
   bodies.splice(0, bodies.length, ...state)
   return impacts
 }
