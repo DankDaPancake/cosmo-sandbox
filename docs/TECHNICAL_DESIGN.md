@@ -1,6 +1,6 @@
 # Kiến trúc Cosmo Sandbox
 
-## Hiện tại — Phase 4
+## Hiện tại — Phase 5
 
 Node.js 24, npm, Vite, TypeScript strict. `src/core/units.ts` chứa các hằng số và phép đổi đơn vị. Vitest chạy trong Node, Playwright kiểm tra các thao tác và phục hồi WebGL trên Chromium. Mỗi cảnh có một vòng lặp Three.js gọi `advance`, sau đó chiếu trạng thái sang cảnh. React đọc số liệu khoảng 10–12 lần/giây và cập nhật ngay khi nhận lệnh. Zustand chưa cần dùng ở quy mô này.
 
@@ -15,6 +15,8 @@ Node.js 24, npm, Vite, TypeScript strict. `src/core/units.ts` chứa các hằng
 | `data/j2000.ts`, `data/catalog.ts` | Dữ kiện JPL, thiên thể đặc và mẫu mảnh vỡ |
 | `main.tsx`, `Solar.tsx`, `AstroPanel.tsx`, `Library.tsx` | React cho lựa chọn, bảng thông tin, thư viện và lệnh |
 | `storage.ts` | Giao dịch IndexedDB của thư viện |
+| `data/atlas.ts`, `simulation/generate.ts`, `simulation/universe.ts` | Danh mục điểm đến, khởi tạo theo hạt giống, chuyển hệ và giữ thí nghiệm trong phiên |
+| `rendering/atlasScene.ts`, `Navigator.tsx` | Camera bản đồ, tải vùng, chọn điểm, tìm kiếm và đánh dấu |
 
 Thiên thể có `massKg`, `radiusM`, `positionM` và `velocityMps`. Vector gồm ba số theo [quy ước SI](PHYSICS.md). Đặt lại xóa phần dư thời gian và lịch sử.
 
@@ -38,7 +40,17 @@ Thiên thể có `massKg`, `radiusM`, `positionM` và `velocityMps`. Vector gồ
 
 **Lưu hệ:** `src/simulation/saves.ts` kiểm tra phiên bản, giới hạn số lượng, mẫu gốc, ID, đại lượng SI và đồng hồ trước khi thay toàn bộ hệ. `snapshot()` sao chép cả phần dư bước và bộ đếm ID. `restore()` tạm dừng, hủy theo dõi, xóa vệt và dự báo rồi ghi mẫu mới. Hệ con khởi tạo từ J2000 sau khi trừ vị trí và vận tốc khối tâm của nhóm. `src/storage.ts` lưu từng bản bằng khóa tăng tự động; xuất nhập JSON độc lập với IndexedDB.
 
+## Dữ liệu bản đồ
+
+`data/atlas.ts` dùng tên và khoảng cách làm tròn của sáu sao gần Mặt Trời, đối chiếu [bảng sao gần](https://en.wikipedia.org/wiki/List_of_nearest_stars). Hướng, độ cao, cấu trúc đĩa và 11 vùng xa là minh họa. Đặc tính sao và các hành tinh ngoài Hệ Mặt Trời do [bộ sinh thí nghiệm](PHYSICS.md) quyết định. Không dùng bản đồ này để xác định phương hướng quan sát trên trời.
+
+Chỉ mục gồm 84 vị trí. `Universe` giữ một `SolarLab` và tối đa 83 ảnh trạng thái v2 trong bộ nhớ; chỉ tạo hành tinh khi đến. Khi chuyển hệ, lưu trạng thái cũ và khôi phục hệ mới ở chế độ tạm dừng. Vệt và dự báo được khởi tạo lại. Tên ngắn hợp lệ trong JSON v2 được giữ khi mở lại; mẫu vẫn quyết định vật liệu. Tệp chỉ chứa một thí nghiệm.
+
+`atlasScene` dùng chung WebGLRenderer và vòng vẽ của `solarScene`. Bản đồ sao gần lấy hiệu với tâm vùng bằng năm ánh sáng trước khi chiếu; cảnh hành tinh tiếp tục dùng mét và AU. Khi thu nhỏ qua giới hạn, đổi sang cảnh vùng rồi thiên hà. Các mức có camera riêng với hiệu ứng chuyển cự ly; không nội suy vị trí vật lý qua khoảng liên sao. Bản đồ dừng tích phân và ẩn nhãn cục bộ. Đĩa gồm 52.000 điểm minh họa cùng bốn nhóm điểm có kích thước khác nhau cho lõi và tinh vân. Các nút trên bản đồ là điểm đến; sao nền chỉ làm cảnh. Dấu trang lưu ID hệ trong `localStorage`, dùng bộ nhớ tạm khi bị chặn.
+
 ## Hiệu năng
+
+**Phase 5:** `npm run bench` trên Chromium 161, i7-11800H, SwiftShader, canvas 958 × 576. Lần kiểm tra cuối với 100 thiên thể đạt 52,2 FPS (trung vị 16,7 ms, p95 33,3 ms, p99 33,4 ms). Xoay thiên hà đạt 33,2 FPS (trung vị 33,3 ms, p95 và p99 33,4 ms). Đây là phép đo trên trình kết xuất phần mềm, dưới mục tiêu 60 FPS. Không suy rộng sang GPU điện thoại.
 
 **Phase 4:** cùng kịch bản 100 thiên thể bên dưới, hai lần đo đều đạt 54,5 FPS, trung vị 16,7 ms, p95 33,3 ms và p99 33,4 ms. Mẫu đo dùng chế độ hợp nhất mặc định, không đại diện cho chi phí khi nhiều vật đang tiếp cận gần.
 

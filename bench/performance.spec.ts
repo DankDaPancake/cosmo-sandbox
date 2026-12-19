@@ -1,5 +1,5 @@
 import { cpus, platform } from 'node:os'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 test('measure frame times with 100 moving bodies', async ({page,browser}) => {
   test.setTimeout(120000)
@@ -17,7 +17,28 @@ test('measure frame times with 100 moving bodies', async ({page,browser}) => {
   await page.getByLabel('Tốc độ thời gian').selectOption('1')
   await page.getByRole('button',{name:'Chạy'}).click()
   await expect(page.locator('time')).not.toHaveText('0,0 ngày')
-  const result = await page.evaluate(async () => {
+  const result = await measure(page)
+  await expect(page.getByLabel('Chọn thiên thể').locator('option')).toHaveCount(100)
+  await expect(page.getByRole('button',{name:'Tạm dừng'})).toBeVisible()
+  console.log({os:platform(), cpu:cpus()[0]?.model, chromium:browser.version(), ...result})
+})
+
+test('measure frame times while rotating the galaxy',async ({page})=>{
+  test.setTimeout(120000)
+  await page.goto('/')
+  await page.getByRole('button',{name:'Bản đồ vũ trụ'}).click()
+  await page.getByRole('button',{name:'Thiên hà',exact:true}).click()
+  await expect(page.locator('.map-scale')).toContainText('150.000 năm ánh sáng')
+  const start = await page.getByRole('button',{name:'Chọn Hệ Mặt Trời'}).boundingBox()
+  await page.mouse.move(180,280); await page.mouse.down()
+  const [result] = await Promise.all([measure(page),page.mouse.move(350,310,{steps:120})])
+  await page.mouse.up()
+  expect(await page.getByRole('button',{name:'Chọn Hệ Mặt Trời'}).boundingBox()).not.toEqual(start)
+  console.log(result)
+})
+
+function measure(page:Page) {
+  return page.evaluate(async () => {
     const canvas = document.querySelector('canvas')!
     const gl = canvas.getContext('webgl2')!
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
@@ -28,7 +49,4 @@ test('measure frame times with 100 moving bodies', async ({page,browser}) => {
     return {gpu, canvas: [canvas.width,canvas.height], fps: 100000/(frames[110]!-frames[10]!),
       medianMs: intervals[49], p95Ms: intervals[94], p99Ms: intervals[98]}
   })
-  await expect(page.getByLabel('Chọn thiên thể').locator('option')).toHaveCount(100)
-  await expect(page.getByRole('button',{name:'Tạm dừng'})).toBeVisible()
-  console.log({os:platform(), cpu:cpus()[0]?.model, chromium:browser.version(), ...result})
-})
+}

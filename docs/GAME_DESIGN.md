@@ -1,10 +1,14 @@
 # Cosmo Sandbox — Thiết kế sản phẩm
 
-**Đã duyệt:** Web 3D ưu tiên desktop, trọng tâm là thí nghiệm hấp dẫn. **Mốc hiện tại:** Phase 4, Advanced Astrophysics. [Lộ trình](ROADMAP.md) phân biệt mục tiêu với tính năng đã có.
+**Đã duyệt:** Web 3D ưu tiên desktop, trọng tâm là thí nghiệm hấp dẫn. **Mốc hiện tại:** Phase 5, Universe Exploration. [Lộ trình](ROADMAP.md) phân biệt mục tiêu với tính năng đã có.
 
 ## Trải nghiệm cốt lõi
 
 Người chơi đặt một giả thuyết, thay đúng một thông số, chạy thời gian, quan sát rồi đặt lại để so sánh. Câu hỏi đầu tiên: *Điều gì xảy ra nếu một hành tinh đang quay tròn chạy nhanh hơn 50%?* Mỗi thí nghiệm dùng cùng trạng thái ban đầu để người chơi có thể lặp lại.
+
+### Khám phá vũ trụ — v0.5.6
+
+Từ Trái Đất, mở bản đồ sao gần rồi quan sát các nhánh thiên hà. Chọn một vùng, đánh dấu một hệ, đến đó để sửa vận tốc của hành tinh và chạy thử. Tìm Trái Đất để quay lại, sau đó dùng dấu đã lưu để tiếp tục thí nghiệm ở hệ kia trong cùng phiên. Các điểm đến ngoài Hệ Mặt Trời là [hệ minh họa tái tạo theo hạt giống](PHYSICS.md).
 
 ### Vật lý thiên văn — v0.4.6
 
@@ -30,7 +34,7 @@ Chọn Trái Đất, quan sát quỹ đạo và dự báo trước khi sửa v�
 - Kết quả do mô phỏng quyết định. Trình bày rõ đơn vị, mô hình xấp xỉ và giới hạn khi tăng tốc thời gian.
 - Cho phép phóng đại hình ảnh của hành tinh để dễ chọn. Ghi nhãn chế độ và giữ bán kính va chạm theo giá trị vật lý.
 - Thiết kế giao diện, nhận diện và tài nguyên riêng. Ghi nguồn, quyền sử dụng dữ liệu và texture trước khi đưa vào dự án.
-- Khí hậu chi tiết, địa hình và thiên hà nằm ngoài phạm vi hiện tại.
+- Khí hậu chi tiết, địa hình và động lực học toàn thiên hà nằm ngoài phạm vi hiện tại.
 
 ## Phạm vi Phase 0
 

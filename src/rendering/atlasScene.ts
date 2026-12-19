@@ -15,7 +15,7 @@ function starField(galactic:boolean,seed:number) {
     const core = galactic && i<7500
     if (galactic) {
       const r = core ? 100+random()**1.8*9200 : 4500+random()*45000
-      const spread = (random()+random()+random()-1.5)*(i%4===1 && random()<.5 || i%5===0 ? 2 : .42)
+      const spread = (random()+random()+random()-1.5)*(i%5===0 ? 2 : .42)
       const [x,y] = spiral(r,i%4,spread)
       positions.push(x,(random()+random()-1)*(core ? 4800 : 1600),-y)
     } else {
@@ -40,16 +40,22 @@ function galaxy() {
   gradient.addColorStop(0,'#fff'); gradient.addColorStop(.4,'#ffffff55'); gradient.addColorStop(1,'#ffffff00')
   ctx.fillStyle=gradient; ctx.fillRect(0,0,128,128)
   const texture = new T.CanvasTexture(canvas)
-  const clouds = [0xffb26e,0x8970ed,0xee4788,0x396dff].map((color,i)=>new T.SpriteMaterial({
-    map:texture,color,opacity:i===0 ? .6 : .25,depthWrite:false,blending:T.AdditiveBlending,
-  }))
-  for (let i=0;i<320;i++) {
-    const sprite = new T.Sprite(clouds[i===0 ? 0 : 1+Math.floor(random()*3)])
-    if (i) sprite.position.copy(map(spiral(5400+random()*40800,i%4,(random()-.5)*.3)))
-    sprite.scale.setScalar(i ? 3000+random()*9000 : 28000)
-    group.add(sprite)
+  // Batch the nebulae by size; a point spans size * viewportHeight / (2 * depth).
+  const palette=[0x8970ed,0xee4788,0x396dff].map(c=>new T.Color(c))
+  for (const diameter of [28000,4800,7800,10500]) {
+    const core=diameter===28000, positions:T.Vector3[]=[], colors:number[]=[]
+    for (let i=0;i<(core ? 1 : 106);i++) {
+      const color=core ? new T.Color(0xffb26e) : palette[Math.floor(random()*3)]!
+      colors.push(...color.toArray())
+      positions.push(core ? new T.Vector3() : map(spiral(5400+random()*40800,i%4,(random()-.5)*.3)))
+    }
+    const geometry=new T.BufferGeometry().setFromPoints(positions)
+    geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    group.add(new T.Points(geometry,new T.PointsMaterial({map:texture,vertexColors:true,
+      size:diameter/Math.tan(43*Math.PI/360),transparent:true,opacity:core ? .6 : .25,
+      depthWrite:false,blending:T.AdditiveBlending})))
   }
-  return {group,dispose(){texture.dispose(); clouds.forEach(m=>m.dispose())}}
+  return {group,dispose(){texture.dispose()}}
 }
 
 // The map shares the local renderer and animation loop, but has its own origin in light years.
@@ -79,10 +85,24 @@ export function atlasScene(host:HTMLElement,canvas:HTMLCanvasElement,renderer:T.
     startFocus.copy(controls.target); focus.copy(centre)
   }
   controls.addEventListener('start',()=>{goal=0})
+  function fitViewport(factor:number) {
+    aspectFactor=factor
+    controls.minDistance=(wide ? 8000 : .005)*factor
+    controls.maxDistance=(wide ? 450000 : 160)*factor
+    camera.far=(wide ? 600000 : 500)*factor
+  }
+  function overview(seconds:number) {
+    animate((wide ? 150000 : 43)*aspectFactor,new T.Vector3(),seconds)
+  }
   function show(site:Site,galactic:boolean) {
     selected=site
     controls.enabled=true; scale.hidden=false
-    if (active && wide===galactic && (wide || region===site.region)) return
+    if (active && wide===galactic && (wide || region===site.region)) {
+      const target=wide ? regions[site.region]! : site
+      // The last projection hides markers outside the usable viewport.
+      if (markers[list.findIndex(s=>s.id===target.id)]?.hidden) overview(.4)
+      return
+    }
     active=true; wide=galactic
     if (wide && !disk) {disk=galaxy(); scene.add(disk.group)}
     if (disk) disk.group.visible=wide
@@ -99,12 +119,11 @@ export function atlasScene(host:HTMLElement,canvas:HTMLCanvasElement,renderer:T.
       el.setAttribute('aria-label',`Chọn ${s.name}`)
       el.onclick=()=>onPick(s); host.append(el); markers.push(el)
     }
-    controls.minDistance=wide ? 8000 : .005; controls.maxDistance=wide ? 450000 : 160
+    fitViewport(Math.max(1,host.clientHeight/Math.max(1,host.clientWidth)))
     controls.target.copy(position(regions[region]!))
-    camera.position.set(-.16,1,.56).setLength(wide ? 12000 : 2).add(controls.target)
+    camera.position.set(-.16,1,.56).setLength((wide ? 12000 : 2)*aspectFactor).add(controls.target)
     controls.update()
-    aspectFactor=Math.max(1,host.clientHeight/host.clientWidth)
-    animate((wide ? 150000 : 43)*aspectFactor,new T.Vector3(),.68)
+    overview(.68)
   }
   function draw(dt:number) {
     const w=host.clientWidth,h=host.clientHeight
@@ -112,7 +131,7 @@ export function atlasScene(host:HTMLElement,canvas:HTMLCanvasElement,renderer:T.
     const fit=Math.max(1,h/w)
     if (fit!==aspectFactor) {
       camera.position.sub(controls.target).multiplyScalar(fit/aspectFactor).add(controls.target)
-      startDistance*=fit/aspectFactor; goal*=fit/aspectFactor; aspectFactor=fit
+      startDistance*=fit/aspectFactor; goal*=fit/aspectFactor; fitViewport(fit)
     }
     if (goal) {
       elapsed+=dt
@@ -125,8 +144,8 @@ export function atlasScene(host:HTMLElement,canvas:HTMLCanvasElement,renderer:T.
     }
     controls.update(dt)
     const distance=controls.getDistance()
-    if (!goal && ((!wide && distance>=159.9) || (wide && distance<8100))) changeScale(!wide)
-    camera.aspect=w/Math.max(1,h); camera.near=distance*.0001; camera.far=wide ? 600000 : 500
+    if (!goal && ((!wide && distance>=controls.maxDistance*.999) || (wide && distance<controls.minDistance*1.0125))) changeScale(!wide)
+    camera.aspect=w/h; camera.near=distance*.0001
     camera.updateProjectionMatrix(); camera.updateMatrixWorld()
     const text=`Cự ly · ${formatDistance(distance*LIGHT_YEAR_M)}`
     if (scale.textContent!==text) scale.textContent=text

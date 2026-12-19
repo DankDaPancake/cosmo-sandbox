@@ -4,7 +4,16 @@
 >
 > Astra 6.3 có thể đi xa đến đâu khi xây dựng một trình mô phỏng hấp dẫn 3D trên web? Dự án này kiểm chứng từng bước, từ độ chính xác của quỹ đạo đến khả năng tương tác theo thời gian thực. Các kết quả mô phỏng chỉ phục vụ thử nghiệm và học tập.
 
-Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 4 · Advanced Astrophysics · v0.4.6** mở ở trạng thái tạm dừng với Mặt Trời, tám hành tinh và Mặt Trăng. Cần trình duyệt hỗ trợ WebGL2.
+Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 5 · Universe Exploration · v0.5.6** mở ở trạng thái tạm dừng với Mặt Trời, tám hành tinh và Mặt Trăng. Cần trình duyệt hỗ trợ WebGL2.
+
+## Khám phá vũ trụ
+
+1. Chọn **Cận cảnh** để quan sát Trái Đất. Nhấn **Bản đồ vũ trụ** hoặc thu nhỏ đến giới hạn của hệ. Đồng hồ tạm dừng. Kéo để xoay, dùng bánh xe, hai ngón tay hoặc nút **+ / −** để thay đổi cự ly. Các vòng trên bản đồ gần có bán kính 5, 10 và 15 năm ánh sáng.
+2. Chọn **Proxima Centauri**, nhấn biểu tượng đánh dấu, rồi **Đến hệ**. Thử sửa vận tốc một hành tinh và nhấn **Chạy**. Mở lại bản đồ, nhập `trai dat`, chọn kết quả và nhấn **Đến hệ** để về Trái Đất. Nhấn **Esc** hoặc mũi tên quay lại nếu chỉ muốn đóng bản đồ.
+3. Chọn **Thiên hà**, chọn vùng **Lam Vũ** rồi **Sao lân cận**. Mỗi vùng có bảy điểm đến. Có thể tìm tên hệ, số hạt giống của hệ hoặc tên thiên thể trong hệ đang mở và các hệ đã ghé. **Đặt lại** khôi phục điều kiện ban đầu của điểm đến hiện tại.
+4. Mỗi hệ giữ thí nghiệm riêng trong bộ nhớ của trang. Dấu trang chỉ lưu địa chỉ hệ trên thiết bị. Trước khi tải lại trang, hãy lưu từng thí nghiệm cần giữ vào **Thư viện** hoặc xuất JSON. Mở mẫu hoặc nhập tệp sẽ thay thế thí nghiệm tại điểm đến đang mở.
+
+Bản đồ minh họa 12 vùng trên một thiên hà xoắn ốc. Sáu sao lân cận dùng tên và khoảng cách tham khảo. Hướng, đặc tính sao, hành tinh và vệ tinh ngoài Hệ Mặt Trời đều là giả lập. Xem [dữ liệu bản đồ](docs/TECHNICAL_DESIGN.md) và [mô hình vật lý](docs/PHYSICS.md).
 
 ## Thử ngay trong Thư viện
 
@@ -13,7 +22,7 @@ Phòng thí nghiệm hấp dẫn 3D trên web. **Phase 4 · Advanced Astrophysic
 - **Xé vỡ thủy triều:** xem khoảng cách từ Mặt Trăng tới Trái Đất và giới hạn Roche trước khi chạy. Giảm khối lượng Trái Đất rồi thử lại từ cùng vị trí.
 - **Hệ sao đôi:** quan sát hai sao quay quanh khối tâm. Ba mẫu còn lại đặt một hành tinh quanh **sao lùn trắng**, **sao neutron** hoặc **hố đen**. Có thể thêm từng loại từ **Thêm thiên thể**.
 
-Các mẫu phá hủy bật sẵn phân mảnh. **Đặt lại** trở về Hệ Mặt Trời; mở lại mẫu trong Thư viện để lặp thí nghiệm. Nhiệt độ cân bằng, giới hạn Roche và hố đen đều có [giới hạn mô hình](docs/PHYSICS.md).
+Các mẫu phá hủy bật sẵn phân mảnh. Mở lại mẫu trong Thư viện để lặp thí nghiệm. Nhiệt độ cân bằng, giới hạn Roche và hố đen đều có [giới hạn mô hình](docs/PHYSICS.md).
 
 ## Quan sát và lưu thí nghiệm
 
@@ -28,7 +37,7 @@ Các mẫu phá hủy bật sẵn phân mảnh. **Đặt lại** trở về Hệ
 2. Bật **Vectơ vận tốc**, chọn **Chỉnh sửa** để thay khối lượng, bán kính hoặc ba thành phần vận tốc. **Dự báo đường bay** tạm dừng và vẽ nét đứt từ bản sao của hệ. Đường elip mờ là quỹ đạo hai vật thể gần đúng; vệt đã đi lấy từ mô phỏng.
 3. **Thêm thiên thể** từ thư viện rồi đặt vào cảnh. Kéo thân hành tinh để di chuyển, kéo nền để xoay. Thả vào tâm thiên thể khác rồi nhấn **Chạy** để thử hợp nhất. Có thể nhân bản, xóa hoặc **Đặt lại** để quay về J2000.
 
-Trạng thái ban đầu lấy từ [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), lưu trong dự án. Sau thời điểm này, mô phỏng tính chuyển động bằng hấp dẫn Newton và Leapfrog KDK. Đổi cảnh sẽ khởi tạo lại thí nghiệm. Xem [nguồn và giới hạn](docs/PHYSICS.md).
+Trạng thái ban đầu lấy từ [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), lưu trong dự án. Sau thời điểm này, mô phỏng tính chuyển động bằng hấp dẫn Newton và Leapfrog KDK. Xem [nguồn và giới hạn](docs/PHYSICS.md).
 
 ## Thí nghiệm hai vật thể · The First Orbit
 
@@ -60,7 +69,7 @@ npm run test:e2e
 npm run bench
 ```
 
-`check` kiểm tra danh mục skill, tài liệu, Vitest, TypeScript và bản build. Cài Chromium một lần cho mỗi phiên bản Playwright cần dùng. Playwright tự chạy Vite trên `127.0.0.1:4183` và đóng khi xong. Chạy riêng `bench` để đo tốc độ với 100 thiên thể. `npm run preview` phục vụ bản đã build.
+`check` kiểm tra danh mục skill, tài liệu, Vitest, TypeScript và bản build. Cài Chromium một lần cho mỗi phiên bản Playwright cần dùng. Playwright tự chạy Vite trên `127.0.0.1:4183` và đóng khi xong. Chạy riêng `bench` để đo tốc độ với 100 thiên thể và khi xoay thiên hà. `npm run preview` phục vụ bản đã build.
 
 ## Tài liệu
 

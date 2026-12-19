@@ -5,8 +5,18 @@ import {distanceLy,neighborhood,regions,siteById,type Site} from './data/atlas'
 import {readBookmarks,type Destination,type Universe} from './simulation/universe'
 
 const bookmarkKey='cosmo.destinations.v1'
-export function loadBookmarks() {
+function loadBookmarks() {
   try {return readBookmarks(localStorage.getItem(bookmarkKey))} catch {return []}
+}
+
+export function useBookmarks() {
+  const [bookmarks,setBookmarks]=useState(loadBookmarks)
+  const [temporary,setTemporary]=useState(false)
+  function save(ids:string[]) {
+    setBookmarks(ids)
+    try {localStorage.setItem(bookmarkKey,JSON.stringify(ids));setTemporary(false)} catch {setTemporary(true)}
+  }
+  return {bookmarks,save,temporary}
 }
 
 export interface MapView extends Destination {wide:boolean}
@@ -15,15 +25,14 @@ interface Props {
   view:MapView
   show:(view:MapView)=>void
   close:(arrive:boolean)=>void
-  bookmarks:string[]
-  save:(ids:string[])=>void
+  saved:ReturnType<typeof useBookmarks>
   failed:boolean
 }
 
-export function Navigator({universe,view,show,close,bookmarks,save,failed}:Props) {
+export function Navigator({universe,view,show,close,saved,failed}:Props) {
   const {site,wide}=view
   const [query,setQuery]=useState('')
-  const [temporary,setTemporary]=useState(false)
+  const {bookmarks,save,temporary}=saved
   const marked=bookmarks.includes(site.id)
   const results=universe.search(query)
   const distance = (s:Site)=>s.id===universe.active.id ? 'Đang ở đây' : formatDistance(distanceLy(s,universe.active)*LIGHT_YEAR_M)
@@ -31,7 +40,6 @@ export function Navigator({universe,view,show,close,bookmarks,save,failed}:Props
   function toggle() {
     const ids=marked ? bookmarks.filter(id=>id!==site.id) : [...bookmarks,site.id]
     save(ids)
-    try {localStorage.setItem(bookmarkKey,JSON.stringify(ids));setTemporary(false)} catch {setTemporary(true)}
   }
   return <>
     <aside className="navigator">

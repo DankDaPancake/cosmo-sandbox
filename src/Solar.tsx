@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, Copy, Crosshair, Minus, Pause, Pencil, Play, Plus, RotateCcw, Scan, Trash2, X } from 'lucide-react'
 import { auToMetres,formatDistance } from './core/units'
-import {Navigator,loadBookmarks,type MapView} from './Navigator'
+import {Navigator,type useBookmarks,type MapView} from './Navigator'
 import type {Universe} from './simulation/universe'
 import {regions} from './data/atlas'
 import type { StarBody } from './data/j2000'
@@ -63,10 +63,9 @@ function Details({ body, centre }: { body: StarBody; centre: StarBody }) {
   </dl>
 }
 
-export function Solar({universe}:{universe:Universe}) {
+export function Solar({universe,saved}:{universe:Universe;saved:ReturnType<typeof useBookmarks>}) {
   const {lab,active}=universe
   const [map,setMap]=useState<MapView|null>(null)
-  const [bookmarks,save]=useState(loadBookmarks)
   const [, update] = useReducer(n => n+1,0)
   const [failed,setFailed] = useState(false)
   const [dialog,setDialog] = useState<'edit'|'add'|'library'|'display'|null>(null)
@@ -92,11 +91,15 @@ export function Solar({universe}:{universe:Universe}) {
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[map,scene])
+  function frameSmallExperiment() {
+    if (lab.bodies.every(v => norm(sub(v.positionM,lab.selected.positionM)) < au*.01)) scene?.frameNearby()
+  }
   function leave(arrive:boolean) {
     if (!map || !scene) return
     if (arrive) {universe.travel(map.site.id);setWide(false)}
     scene.leaveMap(arrive)
     if (arrive && map.bodyId!==undefined) {lab.select(map.bodyId);scene.focus(true,true)}
+    else if (arrive) frameSmallExperiment()
     setMap(null)
   }
   const band = scene?.display.zone && temperateBand(lab.bodies)
@@ -145,7 +148,7 @@ export function Solar({universe}:{universe:Universe}) {
       </p>}
       </>}
     </section>
-    {map ? <Navigator universe={universe} view={map} show={setMap} close={leave} bookmarks={bookmarks} save={save} failed={failed}/> : <>
+    {map ? <Navigator universe={universe} view={map} show={setMap} close={leave} saved={saved} failed={failed}/> : <>
     <aside>
       <button className="add explore" disabled={failed || !scene} onClick={()=>setMap({site:active,name:active.name,wide:false})}><Compass/>Bản đồ vũ trụ</button>
       <div className="actions tools">
@@ -197,7 +200,7 @@ export function Solar({universe}:{universe:Universe}) {
     </footer>
     {dialog === 'library' && <Library lab={lab} close={close} loaded={() => {
       overview(false)
-      if (lab.bodies.every(v => norm(sub(v.positionM,lab.selected.positionM)) < au*.01)) scene?.frameNearby()
+      frameSmallExperiment()
       close()
     }}/>}
     {dialog === 'display' && scene && <dialog className="layers" ref={el => { if (el && !el.open) el.showModal() }} onCancel={close}>

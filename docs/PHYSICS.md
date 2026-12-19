@@ -7,11 +7,20 @@ Lõi dùng `number` (IEEE 754 binary64), mét, giây, kilogram, radian; vận t�
 | Hằng số | Giá trị dùng cho bài thử |
 |---|---:|
 | 1 AU | 149 597 870 700 m, chính xác |
+| 1 năm ánh sáng | 9 460 730 472 580 800 m (299 792 458 m/s × 365,25 ngày Julius) |
 | G | 6,67430 × 10⁻¹¹ m³ kg⁻¹ s⁻² |
 | Khối lượng sao mẫu | 1,98847 × 10³⁰ kg |
 | Khối lượng hành tinh mẫu | 5,9722 × 10²⁴ kg |
 
 Tham khảo [JPL — đơn vị thiên văn](https://ssd.jpl.nasa.gov/astro_par.html) và [NIST — G](https://physics.nist.gov/cgi-bin/cuu/Value?bg). Hai khối lượng là giá trị xấp xỉ cho thí nghiệm, không dùng để tái dựng vị trí thực vào một ngày cụ thể. Khi nhập [Horizons](https://ssd.jpl.nasa.gov/horizons/), ghi rõ thời điểm, thang thời gian, tâm, hệ trục và đơn vị của mọi vật thể.
+
+## Hệ sinh tự động · Phase 5
+
+Mỗi điểm đến ngoài Hệ Mặt Trời dùng hạt giống nguyên 32 bit để tạo một sao từ 0,45 đến dưới 1,55 khối lượng Mặt Trời, 4–7 hành tinh và một vệ tinh quanh hành tinh thứ hai. Bán kính và công suất sao theo tỷ lệ khối lượng lũy thừa 0,8 và 3,5. Các hệ dùng lại mẫu bề mặt trong danh mục; khối lượng hành tinh nhân hệ số từ 0,6 đến dưới 1,5 và giữ mật độ. Các quan hệ này phục vụ thí nghiệm, không dự đoán thành phần hệ thật.
+
+Khởi tạo từng quỹ đạo với vận tốc tương đối tiếp tuyến `√(G(M+m)/r)` trong mặt phẳng nghiêng ngẫu nhiên, cộng vận tốc vật chủ, rồi trừ vị trí và vận tốc khối tâm toàn hệ. Các vật khác gây nhiễu ngay khi chạy. `tests/universe.test.ts` kiểm tra bốn hạt giống trong 30 ngày, bước 3.600 s, số vật, quỹ đạo ban đầu của vệ tinh, sai số cơ năng tương đối cuối kỳ dưới 10⁻⁵ và chạy tiếp sau khi mở JSON. Chưa kiểm chứng ổn định dài hạn.
+
+Trên bản đồ, các hệ có vị trí cố định. Không ghép lực hấp dẫn giữa các hệ, tiến hóa thiên hà hay tính thời gian bay vật lý. Chỉ trạng thái cục bộ của hệ đang mở tham gia tích phân.
 
 ## Vật lý thiên văn · Phase 4
 

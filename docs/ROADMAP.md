@@ -41,4 +41,11 @@
 5. **0.4.5** — Sao đôi và ba loại thiên thể đặc; kiểm tra quỹ đạo, bán kính và hấp thụ vật chất trong `tests/experiments.test.ts`.
 6. **0.4.6** — Bảy mẫu bổ sung. `e2e/astro.spec.ts` thử bật/tắt phá hủy, chỉnh bức xạ, đổi hệ và quan sát hố đen.
 
-Phase 5 vẫn là kế hoạch.
+## Đã triển khai trong Phase 5: Universe Exploration
+
+1. **0.5.1** — Đổi km, AU, năm ánh sáng; kiểm tra chênh lệch 1 m tại 1 AU và phép chiếu ngược.
+2. **0.5.2** — Sinh sao, hành tinh và vệ tinh bằng hạt giống; kiểm tra khối tâm và chạy tiếp sau khi lưu.
+3. **0.5.3** — Hệ Mặt Trời và sáu sao gần, khoảng cách tham khảo, hướng minh họa.
+4. **0.5.4** — Đĩa xoắn ốc bốn nhánh, lõi sao, tinh vân và các vùng có thể chọn.
+5. **0.5.5** — Đổi mức chi tiết và khôi phục hệ đã ghé. `tests/universe.test.ts` kiểm tra dữ liệu các mốc 1–3 và 5.
+6. **0.5.6** — Bản đồ, tìm kiếm, đánh dấu và du hành. `e2e/universe.spec.ts` thử hành trình qua các vùng, điều khiển cảm ứng và bộ nhớ bị chặn.

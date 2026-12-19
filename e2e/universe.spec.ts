@@ -59,6 +59,17 @@ test('galaxy opens a different neighborhood and touch travel survives blocked st
   await expect(button(page,'Chọn Lam Vũ')).toBeInViewport()
   await expect(page.locator('.map-scale')).toContainText('150.000')
   await page.screenshot({path:'test-results/galaxy.png'})
+  const draws=await page.locator('canvas').evaluate(async canvas=>{
+    const gl=(canvas as HTMLCanvasElement).getContext('webgl2')!
+    const original=gl.drawElements, arrays=gl.drawArrays
+    let count=0
+    gl.drawElements=function(...args){count++; original.apply(gl,args)}
+    gl.drawArrays=function(...args){count++; arrays.apply(gl,args)}
+    await new Promise(resolve=>requestAnimationFrame(resolve))
+    gl.drawElements=original; gl.drawArrays=arrays
+    return count
+  })
+  expect(draws).toBeGreaterThan(0); expect(draws).toBeLessThan(12)
   await tap('Chọn Lam Vũ'); await tap('Sao lân cận')
   await expect(button(page,'Chọn Lam Vũ 1')).toBeInViewport()
   await page.setViewportSize({width:375,height:810})
@@ -87,4 +98,57 @@ test('zoom crosses scale boundaries, preserving display and physical state',asyn
   await expect(page.getByLabel('Nhãn',{exact:true})).not.toBeChecked()
   await expect(page.getByLabel('Chọn thiên thể')).toHaveValue('1001')
   await expect(page.locator('time')).toHaveText('0,0 ngày')
+})
+
+test('distance converter handles light years, kilometres and decimal commas',async ({page})=>{
+  await page.goto('/')
+  await button(page,'Đổi đơn vị').click()
+  const units=page.getByLabel('Đơn vị gốc')
+  await units.selectOption('năm ánh sáng')
+  await page.getByLabel('Khoảng cách (năm ánh sáng)').fill('0,5')
+  await expect(page.locator('#result')).toHaveText('4.730.365.236.290 km')
+  await units.selectOption('km')
+  await page.getByLabel('Khoảng cách (km)').fill('149597870,7')
+  await expect(page.locator('#result')).toHaveText('1 AU')
+})
+
+test('returning to an isolated moon experiment keeps both bodies visible',async ({page})=>{
+  await page.goto('/')
+  const click=(name:string)=>button(page,name).click()
+  await click('Thư viện'); await click('Trái Đất và Mặt Trăng')
+  await expect(button(page,'Mặt Trăng')).toBeInViewport()
+  await click('Bản đồ vũ trụ'); await click('Hệ Sirius'); await click('Đến hệ')
+  await click('Bản đồ vũ trụ'); await click('Hệ Hệ Mặt Trời'); await click('Đến hệ')
+  await expect(button(page,'Mặt Trăng')).toBeInViewport()
+  await expect(button(page,'Trái Đất')).toBeInViewport()
+})
+
+test('search brings a target outside a zoomed neighborhood back into view',async ({page})=>{
+  await page.goto('/')
+  await button(page,'Bản đồ vũ trụ').click()
+  await expect(page.locator('.map-scale')).toContainText('43 năm ánh sáng')
+  for(let i=0;i<5;i++) await button(page,'Phóng to').click()
+  await expect(button(page,'Chọn Tau Ceti')).toBeHidden()
+  await page.getByLabel('Tìm thiên thể').fill('tau')
+  await button(page,'Tìm đến Tau Ceti').click()
+  await expect(button(page,'Chọn Tau Ceti')).toBeInViewport()
+})
+
+test('temporary bookmarks outlive switching to First Orbit',async ({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}}))
+  await page.goto('/')
+  await button(page,'Bản đồ vũ trụ').click(); await button(page,'Đánh dấu').click()
+  await page.getByLabel('Chọn mô phỏng').selectOption('first')
+  await page.getByLabel('Chọn mô phỏng').selectOption('solar')
+  await button(page,'Bản đồ vũ trụ').click()
+  await expect(button(page,'Đã lưu Hệ Mặt Trời')).toBeVisible()
+})
+
+test('a tall viewport keeps the local region until explicit zoom',async ({page})=>{
+  await page.setViewportSize({width:851,height:2160})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/')
+  await button(page,'Bản đồ vũ trụ').click()
+  await expect(page.locator('.map-scale')).toContainText('163,87 năm ánh sáng')
+  await expect(button(page,'Chọn Tau Ceti')).toBeInViewport()
 })

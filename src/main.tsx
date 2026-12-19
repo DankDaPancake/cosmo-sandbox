@@ -7,6 +7,7 @@ import { elements } from './physics/gravity'
 import { DAY, H, Lab } from './simulation/lab'
 import { mountScene } from './rendering/scene'
 import { Solar } from './Solar'
+import { useBookmarks } from './Navigator'
 import './style.css'
 
 const kilometres = new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 12 })
@@ -56,6 +57,7 @@ const presets = [[80, 'Elip'], [100, 'Tròn'], [150, 'Thoát']] as const
 function App() {
   const [mode, setMode] = useState('solar')
   const [universe] = useState(()=>new Universe())
+  const saved = useBookmarks()
   return <main className={mode === 'solar' ? 'solar' : ''}>
     <header>
       <Orbit className="brand" /><h1>Cosmo Sandbox</h1><span className="version">v0.5</span>
@@ -68,7 +70,7 @@ function App() {
       </select>
       <Converter />
     </header>
-    {mode === 'solar' ? <Solar universe={universe}/> : <FirstOrbit />}
+    {mode === 'solar' ? <Solar universe={universe} saved={saved}/> : <FirstOrbit />}
   </main>
 }
 
