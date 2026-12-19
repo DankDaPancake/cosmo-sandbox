@@ -5,6 +5,10 @@ import { solarSystem, type StarBody } from './data/j2000'
 import { add, norm, scale, sub, type Vec } from './physics/gravity'
 import { MAX_BODIES, SolarLab } from './simulation/solar'
 import { mountSolar } from './rendering/solarScene'
+import { layers } from './rendering/appearance'
+import { RATES } from './simulation/saves'
+import { Library } from './Library'
+import { Library as Books, SlidersHorizontal, Telescope, Orbit } from 'lucide-react'
 
 const catalog = solarSystem()
 const number = new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 6 })
@@ -50,7 +54,7 @@ export function Solar() {
   const [lab] = useState(() => new SolarLab())
   const [, update] = useReducer(n => n+1,0)
   const [failed,setFailed] = useState(false)
-  const [dialog,setDialog] = useState<'edit'|'add'|null>(null)
+  const [dialog,setDialog] = useState<'edit'|'add'|'library'|'display'|null>(null)
   const [template,setTemplate] = useState(399)
   const [wide,setWide] = useState(false)
   const host = useRef<HTMLDivElement>(null)
@@ -69,8 +73,9 @@ export function Solar() {
   function overview(all: boolean) {
     scene?.overview(all); setWide(all); update()
   }
-  function open(which: 'edit'|'add') {
-    lab.playing = false; scene?.place(null); setDialog(which)
+  function open(which: NonNullable<typeof dialog>) {
+    if (which !== 'display') lab.playing = false
+    scene?.place(null); setDialog(which)
   }
   function change(action: () => void) {
     lab.playing = false; scene?.place(null); action(); update()
@@ -81,7 +86,7 @@ export function Solar() {
   return <>
     <section className="space" aria-label="Hệ Mặt Trời">
       <div className="viewport" ref={host}/>
-      <div className="title"><small>JPL HORIZONS · J2000</small><h2>Hệ Mặt Trời</h2></div>
+      <div className="title"><small>JPL HORIZONS · J2000</small><h2>{lab.bodies.some(b => b.template === 10) ? 'Hệ Mặt Trời' : 'Hệ tùy chỉnh'}</h2></div>
       <button className="wide" aria-pressed={wide} onClick={() => overview(!wide)}><Scan/>{wide ? 'Vùng trong' : 'Toàn hệ'}</button>
       <div className="camera">
         <button className="icon" aria-label="Phóng to" onClick={() => scene?.zoom(0.6)}><Plus/></button>
@@ -96,6 +101,10 @@ export function Solar() {
       </p>}
     </section>
     <aside>
+      <div className="actions tools">
+        <button onClick={() => open('library')}><Books/>Thư viện</button>
+        <button disabled={failed} onClick={() => open('display')}><SlidersHorizontal/>Hiển thị</button>
+      </div>
       <div className="row"><small>THIÊN THỂ</small><span className="version">{lab.bodies.length} / {MAX_BODIES}</span></div>
       <div className="chooser"><i style={{ background:b.color }}/><select aria-label="Chọn thiên thể" value={b.id} onChange={e => {
         const id = Number(e.target.value)
@@ -105,6 +114,10 @@ export function Solar() {
       <div className="actions">
         <button onClick={() => scene?.focus(false)}><Crosshair/>Lấy nét</button>
         <button aria-pressed={lab.followId !== null} onClick={() => scene?.focus(lab.followId === null)}>Theo dõi</button>
+      </div>
+      <div className="actions portraits">
+        <button disabled={failed} onClick={() => scene?.focus(true,true)}><Telescope/>Cận cảnh</button>
+        <button disabled={failed} aria-pressed={scene?.flying() ?? false} onClick={() => scene?.fly()}><Orbit/>Bay quanh</button>
       </div>
       <div className="group">
         <Details body={b} centre={centre}/>
@@ -129,10 +142,22 @@ export function Solar() {
         {lab.playing ? <><Pause/>Tạm dừng</> : <><Play/>Chạy</>}
       </button>
       <div className="rate"><select aria-label="Tốc độ thời gian" value={lab.rate} onChange={e => { lab.rate = Number(e.target.value); update() }}>
-        {[1,7,15,30,60,120].map(v => <option key={v} value={v}>{v} ngày/s</option>)}
+        {RATES.map(v => <option key={v} value={v}>{v} ngày/s</option>)}
       </select><ChevronDown/></div>
       <div className="clock"><span>Từ 01/01/2000</span><time>{lab.days.toFixed(1).replace('.',',')} ngày</time></div>
     </footer>
+    {dialog === 'library' && <Library lab={lab} close={close} loaded={() => {
+      overview(false)
+      if (!lab.find(10)) scene?.focus(true)
+      close()
+    }}/>}
+    {dialog === 'display' && scene && <dialog className="layers" ref={el => { if (el && !el.open) el.showModal() }} onCancel={close}>
+      <button className="icon close" aria-label="Đóng" onClick={close}><X/></button>
+      <h3>Hiển thị</h3>
+      <p>Chọn Cận cảnh để xem chi tiết bề mặt và các lớp bao quanh thiên thể.</p>
+      {(Object.keys(layers) as (keyof typeof layers)[]).map(key => <label key={key} className="row">{layers[key]}
+        <input type="checkbox" defaultChecked={scene.display[key]} onChange={e => { scene.display[key] = e.target.checked }}/></label>)}
+    </dialog>}
     {dialog === 'edit' && <Editor lab={lab} close={close}/>}
     {dialog === 'add' && <dialog ref={el => { if (el && !el.open) el.showModal() }} onCancel={close}>
       <button className="icon close" aria-label="Đóng" onClick={close}><X/></button>

@@ -103,6 +103,20 @@ button[hidden] { display: none; }
 .solar dialog form input { margin: 4px 0 10px; }
 .solar dialog select { width: 100%; appearance: auto; margin-top: 12px; }
 .solar .legend { right: 80px; }
+.galaxy { position: absolute; inset: -55%; background: url('/maps/galaxy.webp') center/100% 100% no-repeat; opacity: .76; pointer-events: none; }
+.solar aside { padding: 18px 22px; }
+.solar .group { padding: 17px 0; }
+.solar .tools { border-bottom: 1px solid var(--line); padding-bottom: 15px; margin-bottom: 14px; }
+.solar .portraits { margin-top: 8px; }
+.solar .portraits button:first-child { color: var(--accent); }
+.solar .library { width: min(440px,94vw); padding: 22px; }
+.solar .library .row { margin-bottom: 8px; }
+.solar .library form input { margin: 0; min-width: 0; }
+.solar .library .row button:first-child { flex: 1; overflow-wrap: anywhere; }
+.solar .library small { display: block; margin: 18px 0 8px; }
+.solar .library [role=alert] { position: static; width: 100%; }
+.solar .layers input { width: 18px; height: 18px; margin: 0; }
+.solar .layers label { cursor: pointer; padding: 10px 0; border-top: 1px solid var(--line); }
 @media (max-width: 1060px) { .clock span { display: none; } }
 @media (max-width: 850px) {
   main { height: auto; grid-template-columns: 100%; grid-template-areas: 'head' 'space' 'foot' 'panel'; grid-template-rows: 56px max(390px, 56svh) auto auto; }

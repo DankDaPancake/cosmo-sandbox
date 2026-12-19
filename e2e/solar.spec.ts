@@ -20,7 +20,7 @@ test('touch selection, placement cancel and switching scenes on a phone',async (
   await page.close()
 })
 
-test('the overview keeps small planet meshes below 5000 triangles per frame', async ({page}) => {
+test('the overview keeps small planet meshes below 2500 triangles per frame', async ({page}) => {
   await page.goto('/')
   await page.getByRole('button',{name:'Toàn hệ'}).click()
   await expect(page.getByRole('button',{name:'Sao Hải Vương',exact:true})).toBeVisible()
@@ -37,7 +37,7 @@ test('the overview keeps small planet meshes below 5000 triangles per frame', as
     return count
   })
   expect(triangles).toBeGreaterThan(0)
-  expect(triangles).toBeLessThan(5000)
+  expect(triangles).toBeLessThan(2500)
 })
 
 test('forecast is cleared when changing target; focus keeps the Moon in frame on playback', async ({page}) => {
