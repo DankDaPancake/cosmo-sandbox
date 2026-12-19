@@ -62,7 +62,9 @@ export function decode(value: unknown): Snapshot {
       base.albedo = body.albedo
       base.luminosityW = body.luminosityW
     }
-    return {...(id === template ? base : instance(base,id-1000)), massKg,radiusM,
+    const named = id === template ? base : instance(base,id-1000)
+    if (version === 2 && typeof body.name === 'string' && /^[\p{L}\p{N} ·-]{1,48}$/u.test(body.name) && body.name.trim()) named.name = body.name
+    return {...named, massKg,radiusM,
       ...(version === 2 && body.fractured ? {fractured:true} : {}),
       positionM:vector(body.positionM,1e30), velocityMps:vector(body.velocityMps,1e15)}
   })

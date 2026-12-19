@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { corona, randomSource } from './scene'
+import { corona } from './scene'
+import { randomSource } from '../core/random'
 import { BLACK_HOLE, DEBRIS, NEUTRON, WHITE_DWARF } from '../data/catalog'
 
 // Approximate sidereal hours (signed for retrograde spin) and axial tilt in degrees.

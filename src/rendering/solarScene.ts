@@ -2,16 +2,15 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { auToMetres, G } from '../core/units'
 import type { StarBody } from '../data/j2000'
-import { add, norm, sub, type Vec } from '../physics/gravity'
+import { norm, sub, type Vec } from '../physics/gravity'
+import { toScene as world, fromScene } from './coordinates'
 import { BLACK_HOLE } from '../data/catalog'
 import { temperateBand } from '../physics/astro'
 import { SolarLab } from '../simulation/solar'
-import { randomSource } from './scene'
+import { randomSource } from '../core/random'
 import { appearance } from './appearance'
 
 const AU = auToMetres(1)
-const world = ([x,y,z]: Vec) => new T.Vector3(x,z,-y).divideScalar(AU)
-const physical = (v: T.Vector3): Vec => [v.x*AU, -v.z*AU, v.y*AU]
 
 // Instantaneous Kepler ellipses are guides, separate from integrated history.
 function ellipse(body: StarBody, centre: StarBody) {
@@ -111,7 +110,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
   let targetDistance = 0, lastRevision = -1, lastDay = -1, orbitDay = -1, lastUI = 0
   let placing: number | null = null
   let drag: { id: number; start: T.Vector2; moved: boolean } | null = null
-  const local = (p: Vec) => world(sub(p,originM.toArray()))
+  const local = (p: Vec) => world(p,originM.toArray())
   function overview(all = false) {
     portrait = controls.autoRotate = false
     focusId = null
@@ -198,7 +197,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
     plane.setFromNormalAndCoplanarPoint(normal,local(centre.positionM))
     ray.setFromCamera(new T.Vector2(2*p.x/width-1,1-2*p.y/height),camera)
     const hit = ray.ray.intersectPlane(plane,new T.Vector3())
-    return hit ? add(physical(hit),originM.toArray()) : null
+    return hit ? fromScene(hit,originM.toArray()) : null
   }
   canvas.addEventListener('pointerdown', e => {
     if (e.button !== 0 || !e.isPrimary) return
@@ -315,6 +314,7 @@ export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void,
         visuals.set(id,item)
       }
       const { mesh, track, trail, label } = item
+      if (changed) label.textContent = body.name
       const position = local(body.positionM)
       mesh.position.copy(position)
       const ndc = position.clone().project(camera)

@@ -1,15 +1,11 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { auToMetres } from '../core/units'
+import { randomSource } from '../core/random'
 import { predict, type Lab } from '../simulation/lab'
 
 const au = auToMetres(1)
 const colors = [0xffc46d, 0x6adeff, 0xe69dff]
-
-export function randomSource() {
-  let seed = 85431
-  return () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-}
 
 // A soft additive corona. All textures are generated locally.
 export function corona() {
