@@ -10,9 +10,9 @@ export interface Body {
 
 export const add = (a: Vec, b: Vec): Vec => [a[0]+b[0], a[1]+b[1], a[2]+b[2]]
 export const scale = (v: Vec, k: number): Vec => [v[0]*k, v[1]*k, v[2]*k]
-const sub = (a: Vec, b: Vec): Vec => [a[0]-b[0], a[1]-b[1], a[2]-b[2]]
-const dot = (a: Vec, b: Vec) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
-const norm = (v: Vec) => Math.hypot(...v)
+export const sub = (a: Vec, b: Vec): Vec => [a[0]-b[0], a[1]-b[1], a[2]-b[2]]
+export const dot = (a: Vec, b: Vec) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
+export const norm = (v: Vec) => Math.hypot(...v)
 
 export function pair(factor: number, solarMasses = 1): [Body, Body] {
   const mass = solarMasses * SOLAR_MASS_KG
@@ -31,7 +31,7 @@ function pairs(bodies: Body[], visit: (a: Body, b: Body, i: number, j: number) =
   }
 }
 
-function accelerations(bodies: Body[]) {
+export function accelerations(bodies: Body[]) {
   const acc = bodies.map((): Vec => [0, 0, 0])
   pairs(bodies, (a, b, i, j) => {
     const d = sub(b.positionM, a.positionM)

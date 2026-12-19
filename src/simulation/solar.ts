@@ -1,0 +1,140 @@
+import { auToMetres, G } from '../core/units'
+import { solarSystem, type StarBody } from '../data/j2000'
+import { advanceSystem } from '../physics/collisions'
+import { add, norm, scale, sub, type Vec } from '../physics/gravity'
+import { DAY } from './lab'
+
+const STEP = 3600
+export const MAX_BODIES = 100
+
+export class SolarLab {
+  bodies = solarSystem()
+  selectedId = 399
+  followId: number | null = null
+  playing = false
+  rate = 7
+  limited = false
+  notice = ''
+  error = ''
+  revision = 0
+  readonly history = new Map<number, Vec[]>()
+  private serial = 0
+  private ticks = 0
+  private remainder = 0
+
+  constructor() { this.record() }
+  find(id: number) { return this.bodies.find(b => b.id === id) }
+  get selected() { return this.find(this.selectedId)! }
+  get days() { return this.ticks * STEP / DAY }
+  get primary() { return this.bodies.reduce((a,b) => a.massKg >= b.massKg ? a : b) }
+  select(id: number) {
+    if (!this.find(id)) return
+    this.selectedId = id
+    if (this.followId !== null) this.followId = id
+  }
+
+  private record() {
+    for (const b of this.bodies) {
+      const path = this.history.get(b.id) ?? []
+      path.push(b.positionM)
+      if (path.length > 1024) path.shift()
+      this.history.set(b.id, path)
+    }
+  }
+
+  private changed() {
+    this.error = this.notice = ''
+    this.limited = false
+    this.revision++
+  }
+
+  reset() {
+    this.bodies = solarSystem()
+    this.selectedId = 399
+    this.followId = null
+    this.playing = false
+    this.ticks = this.remainder = this.serial = 0
+    this.history.clear()
+    this.record()
+    this.changed()
+  }
+
+  edit(massKg: number, radiusM: number, velocityMps: Vec) {
+    if (!(massKg >= 1 && massKg <= 1e33 && radiusM >= 1 && radiusM <= 1e11 && norm(velocityMps) <= 1e6)) {
+      throw new RangeError('Kiểm tra khối lượng (1–10³³ kg), bán kính (0,001–10⁸ km) và tốc độ (≤ 1.000 km/s).')
+    }
+    Object.assign(this.selected, { massKg, radiusM, velocityMps: [...velocityMps] })
+    this.changed()
+  }
+
+  move(positionM: Vec) {
+    if (!positionM.every(Number.isFinite)) throw new RangeError('Vị trí không hợp lệ.')
+    this.selected.positionM = [...positionM]
+    this.history.delete(this.selectedId)
+    this.changed()
+  }
+
+  private append(body: StarBody) {
+    if (this.bodies.length >= MAX_BODIES) throw new RangeError('Đã đạt giới hạn 100 thiên thể.')
+    this.serial++
+    const id = 1000 + this.serial
+    this.bodies.push({ ...body, id, name: `${body.name.split(' · ')[0]} · ${this.serial}` })
+    this.select(id)
+    this.changed()
+  }
+
+  insert(template: number, positionM: Vec) {
+    const body = solarSystem().find(b => b.id === template)
+    if (!body || !positionM.every(Number.isFinite)) throw new RangeError('Không thể đặt thiên thể.')
+    const centre = this.primary
+    const [x,y] = sub(positionM, centre.positionM)
+    const r = Math.hypot(x,y)
+    const speed = Math.sqrt(G*(centre.massKg + body.massKg)/Math.max(r, centre.radiusM+body.radiusM))
+    const tangent: Vec = r ? [-y/r, x/r, 0] : [0,0,0]
+    this.append({ ...body, positionM: [...positionM], velocityMps: add(centre.velocityMps, scale(tangent,speed)) })
+  }
+
+  duplicate() {
+    const b = structuredClone(this.selected)
+    b.positionM = add(b.positionM, [Math.max(4*b.radiusM,auToMetres(0.08)),0,0])
+    this.append(b)
+  }
+
+  remove() {
+    if (this.bodies.length === 1) return
+    const id = this.selectedId
+    this.bodies = this.bodies.filter(b => b.id !== id)
+    this.history.delete(id)
+    this.select(this.primary.id)
+    this.changed()
+  }
+
+  advance(seconds: number) {
+    if (!this.playing || seconds <= 0 || !Number.isFinite(seconds)) return
+    const due = this.remainder + seconds * this.rate * DAY / STEP
+    const budget = Math.min(128, Math.max(1, Math.floor(12000 / this.bodies.length**2)))
+    const count = Math.min(budget, Math.floor(due + 1e-10))
+    this.limited = due >= budget + 1
+    this.remainder = Math.max(0, due - Math.floor(due + 1e-10))
+    for (let i = 0; i < count; i++) {
+      try {
+        const impacts = advanceSystem(this.bodies, STEP)
+        this.ticks++
+        for (const impact of impacts) {
+          if (this.selectedId === impact.removed) this.selectedId = impact.survivor
+          if (this.followId === impact.removed) this.followId = impact.survivor
+          this.history.delete(impact.removed)
+          this.history.delete(impact.survivor)
+          this.notice = impact.message
+          this.revision++
+        }
+        if (this.ticks % 6 === 0) this.record()
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error
+        this.error = error.message
+        this.playing = false
+        break
+      }
+    }
+  }
+}
