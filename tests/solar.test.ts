@@ -4,6 +4,64 @@ import { advanceSystem } from '../src/physics/collisions'
 import { elements, type Vec } from '../src/physics/gravity'
 import { SolarLab } from '../src/simulation/solar'
 
+test('selected forecast matches playback without advancing the live system and stops before a merger', () => {
+  const lab = new SolarLab()
+  lab.select(499)
+  const snapshot = structuredClone(lab.bodies)
+  const forecast = lab.forecast()
+  expect(forecast).toHaveLength(721)
+  expect(lab.bodies).toEqual(snapshot)
+  expect(lab.days).toBe(0)
+  lab.playing = true
+  for (let i=0;i<30;i++) lab.advance(1/7)
+  expect(lab.selected.positionM).toEqual(forecast.at(-1))
+  lab.playing = false
+  lab.move(lab.find(10)!.positionM)
+  expect(lab.forecast()).toHaveLength(1)
+  expect(lab.bodies).toHaveLength(10)
+})
+
+test('solar playback reaches identical states at 30, 60 and 144 Hz', () => {
+  const states = [30,60,144].map(fps => {
+    const lab = new SolarLab()
+    lab.playing = true
+    for (let i=0; i<fps; i++) lab.advance(1/fps)
+    expect(lab.days).toBe(7)
+    return lab.bodies
+  })
+  expect(states[1]).toEqual(states[0])
+  expect(states[2]).toEqual(states[0])
+})
+
+test('100 bodies can advance; exceeding the cap leaves the system intact', () => {
+  const lab = new SolarLab()
+  for (let i = 0; i < 90; i++) lab.insert(199, [1e12+i*1e10,0,0])
+  expect(() => lab.duplicate()).toThrow(RangeError)
+  lab.playing = true
+  lab.advance(1/60)
+  expect(lab.days).toBe(1/24)
+  expect(lab.bodies).toHaveLength(100)
+  expect(lab.limited).toBe(true)
+  expect(lab.actualRate).toBeCloseTo(2.5)
+  lab.reset()
+  expect(lab.actualRate).toBe(0)
+})
+
+test('failed close approach rolls back the whole tick including initial overlaps', () => {
+  const lab = new SolarLab()
+  lab.move(lab.find(301)!.positionM)
+  lab.select(10)
+  lab.edit(1.4983e25,1,[0,0,0])
+  lab.select(199)
+  lab.edit(1e12,1,[0,100000,0])
+  const [x,y,z] = lab.find(10)!.positionM
+  // Near-circular orbit with a period of about 6 s: too many substeps for one tick.
+  lab.move([x+100000,y,z])
+  const initial = structuredClone(lab.bodies)
+  expect(() => advanceSystem(lab.bodies,3600)).toThrow(/Tiếp cận/)
+  expect(lab.bodies).toEqual(initial)
+})
+
 test('J2000 states share an epoch, origin and SI scale; Moon remains bound for a month', () => {
   const lab = new SolarLab()
   expect(lab.bodies).toHaveLength(10)

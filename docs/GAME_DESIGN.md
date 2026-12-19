@@ -1,10 +1,14 @@
 # Cosmo Sandbox — Thiết kế sản phẩm
 
-**Đã duyệt:** Web 3D ưu tiên desktop, trọng tâm là thí nghiệm hấp dẫn. **Mốc hiện tại:** Phase 1, The First Orbit. [Lộ trình](ROADMAP.md) phân biệt mục tiêu với tính năng đã có.
+**Đã duyệt:** Web 3D ưu tiên desktop, trọng tâm là thí nghiệm hấp dẫn. **Mốc hiện tại:** Phase 2, Interactive Solar System. [Lộ trình](ROADMAP.md) phân biệt mục tiêu với tính năng đã có.
 
 ## Trải nghiệm cốt lõi
 
 Người chơi đặt một giả thuyết, thay đúng một thông số, chạy thời gian, quan sát rồi đặt lại để so sánh. Câu hỏi đầu tiên: *Điều gì xảy ra nếu một hành tinh đang quay tròn chạy nhanh hơn 50%?* Mỗi thí nghiệm dùng cùng trạng thái ban đầu để người chơi có thể lặp lại.
+
+### Hệ Mặt Trời — v0.2.5
+
+Chọn Trái Đất, quan sát quỹ đạo và dự báo trước khi sửa vận tốc. Thử chuyển sang Mặt Trăng để xem thay đổi khoảng cách khi chạy. Người chơi có thể kéo, thêm, nhân bản và xóa thiên thể. Khi kéo đè hai tâm, mô phỏng tạm dừng để người chơi có thể sửa trước khi quyết định chạy và hợp nhất. [Cách thử](../README.md) · [Mô hình và dữ liệu](PHYSICS.md).
 
 ### The First Orbit — lát cắt đầu tiên của v0.1
 

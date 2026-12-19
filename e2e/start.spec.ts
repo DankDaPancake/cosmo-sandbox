@@ -28,6 +28,7 @@ test('The First Orbit: presets, camera, time, mass, third planet and reset', asy
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
   await page.goto('/')
+  await page.getByLabel('Chọn mô phỏng').selectOption('first')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const clock = page.locator('time')
   await expect(clock).toHaveText('0,0 ngày')

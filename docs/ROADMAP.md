@@ -16,4 +16,12 @@
 3. Tách thời gian mô phỏng khỏi FPS. Kiểm tra pause, reset, giới hạn bước và phát lại.
 4. Dựng cảnh Three.js, camera, nhãn, vệt, điều khiển vận tốc. Dùng Playwright thử cả ba trường hợp trong [thiết kế](GAME_DESIGN.md).
 
-Các mốc 2–5 là kế hoạch. Đã có dự báo ngắn hạn cho Trái Đất. Phase 2 sẽ mở rộng lựa chọn thiên thể và xử lý va chạm. Chưa đo hiệu năng hệ 100 thiên thể.
+## Đã triển khai trong Phase 2: Interactive Solar System
+
+1. **0.2.1** — Danh mục J2000: Mặt Trời, tám hành tinh, Mặt Trăng. Đối chiếu nguồn và [quy ước](PHYSICS.md).
+2. **0.2.2** — Chọn thiên thể và sửa khối lượng, bán kính, vận tốc.
+3. **0.2.3** — Lấy nét, theo dõi, chuyển giữa vùng trong và toàn hệ.
+4. **0.2.4** — Thêm, kéo thả, nhân bản, xóa, vectơ vận tốc và dự báo trên bản sao.
+5. **0.2.5** — Quét tiếp xúc, hợp nhất và kiểm tra bảo toàn khối lượng, động lượng trong `tests/solar.test.ts`. Xem [kết quả đo 100 thiên thể](TECHNICAL_DESIGN.md).
+
+Các mốc 3–5 là kế hoạch.

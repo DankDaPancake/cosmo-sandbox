@@ -1,7 +1,7 @@
 {
   "name": "cosmo-sandbox",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.5",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run tests/",
     "test:e2e": "playwright test",
+    "bench": "playwright test --config bench.config.ts",
     "check": "node scripts/check-guides.mjs && npm test && npm run build"
   },
   "dependencies": {

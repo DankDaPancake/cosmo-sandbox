@@ -6,13 +6,13 @@ import { predict, type Lab } from '../simulation/lab'
 const au = auToMetres(1)
 const colors = [0xffc46d, 0x6adeff, 0xe69dff]
 
-function randomSource() {
+export function randomSource() {
   let seed = 85431
   return () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 }
 
 // A soft additive corona. All textures are generated locally.
-function corona() {
+export function corona() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 512
   const ctx = canvas.getContext('2d')!
@@ -27,7 +27,7 @@ function corona() {
   return new THREE.CanvasTexture(canvas)
 }
 
-function surface(index: number) {
+export function surface(index: number) {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 256

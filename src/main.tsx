@@ -5,6 +5,7 @@ import { auToMetres, SOLAR_MASS_KG } from './core/units'
 import { elements } from './physics/gravity'
 import { DAY, H, Lab } from './simulation/lab'
 import { mountScene } from './rendering/scene'
+import { Solar } from './Solar'
 import './style.css'
 
 const kilometres = new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 12 })
@@ -28,7 +29,7 @@ function Converter() {
   const dialog = useRef<HTMLDialogElement>(null)
   return (
     <>
-      <button className="tool" onClick={() => dialog.current?.showModal()}><ArrowLeftRight />Đổi đơn vị</button>
+      <button className="tool" aria-label="Đổi đơn vị" onClick={() => dialog.current?.showModal()}><ArrowLeftRight /><span>Đổi đơn vị</span></button>
       <dialog ref={dialog} aria-label="Đổi đơn vị">
         <button className="icon close" aria-label="Đóng" onClick={() => dialog.current?.close()}><X /></button>
         <label htmlFor="distance">Khoảng cách (AU)</label>
@@ -46,6 +47,20 @@ const fmt = (n: number, digits = 2) => n.toFixed(digits).replace('.', ',')
 const presets = [[80, 'Elip'], [100, 'Tròn'], [150, 'Thoát']] as const
 
 function App() {
+  const [mode, setMode] = useState('solar')
+  return <main className={mode === 'solar' ? 'solar' : ''}>
+    <header>
+      <Orbit className="brand" /><h1>Cosmo Sandbox</h1><span className="version">v0.2</span>
+      <select aria-label="Chọn mô phỏng" value={mode} onChange={e => setMode(e.target.value)}>
+        <option value="solar">Hệ Mặt Trời</option><option value="first">The First Orbit</option>
+      </select>
+      <Converter />
+    </header>
+    {mode === 'solar' ? <Solar /> : <FirstOrbit />}
+  </main>
+}
+
+function FirstOrbit() {
   const [lab] = useState(() => new Lab())
   const [, refresh] = useReducer(n => n+1, 0)
   const host = useRef<HTMLDivElement>(null)
@@ -65,11 +80,7 @@ function App() {
   const mass = lab.bodies[0].massKg/SOLAR_MASS_KG
   function toggle() { lab.playing = !lab.playing; refresh() }
   return (
-    <main>
-      <header>
-        <Orbit className="brand" /><h1>Cosmo Sandbox</h1><span className="version">v0.1</span>
-        <Converter />
-      </header>
+    <>
       <section className="space" aria-label="Mô phỏng quỹ đạo">
         <div className="viewport" ref={host}>
           {['Mặt Trời', 'Trái Đất', 'Hành tinh B'].map((name,i) => <span key={name} hidden className="label" data-body={i}>{name}</span>)}
@@ -123,7 +134,7 @@ function App() {
         </select><ChevronDown /></div>
         <div className="clock"><span>Thời gian mô phỏng</span><time>{fmt(lab.tick*H/DAY,1)} ngày</time></div>
       </footer>
-    </main>
+    </>
   )
 }
 

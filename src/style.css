@@ -81,6 +81,28 @@ dialog::backdrop { background: #020510aa; }
 .close { position: absolute; right: 12px; top: 12px; border: 0; }
 dialog input { width: 100%; padding: 10px; background: #070f19; border: 1px solid var(--line); border-radius: 8px; margin: 22px 0 12px; }
 output { color: var(--accent); font-size: 18px; overflow-wrap: anywhere; }
+header select { appearance: auto; margin-left: 14px; padding: 7px 10px; }
+button[hidden] { display: none; }
+.solar-label { position: absolute; transform: translateX(-50%); border-color: transparent; background: #040917a6; text-shadow: 0 1px 4px black; font-size: 13px; padding: 2px 7px; white-space: nowrap; border-radius: 6px; }
+.solar-label.chosen { background: #10273b; border-color: currentColor; }
+.wide { position: absolute; right: 22px; top: 24px; background: #0d1521db; }
+.placing { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); white-space: nowrap; color: var(--accent); }
+.solar [role=alert] { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.solar [role=alert] button { padding: 4px; }
+.chooser { display: flex; align-items: center; position: relative; margin: 14px 0; }
+.chooser i { position: absolute; left: 15px; width: 15px; height: 15px; border-radius: 50%; pointer-events: none; box-shadow: inset -3px -3px 5px #0006; }
+.chooser select { width: 100%; font-size: 18px; font-weight: 550; padding-inline: 42px 34px; }
+.chooser svg { position: absolute; right: 12px; pointer-events: none; }
+.actions { display: flex; gap: 8px; }
+.actions button:not(.icon) { flex: 1; padding-inline: 6px; }
+.solar dl { margin: 0 0 20px; }
+.solar .add { color: var(--accent); margin-bottom: 12px; }
+.solar .forecast { color: #ffe9a9; margin-bottom: 12px; }
+.solar dialog p { color: var(--dim); margin: 12px 0 16px; }
+.solar dialog .invalid { color: #ffba9c; }
+.solar dialog form input { margin: 4px 0 10px; }
+.solar dialog select { width: 100%; appearance: auto; margin-top: 12px; }
+.solar .legend { right: 80px; }
 @media (max-width: 1060px) { .clock span { display: none; } }
 @media (max-width: 850px) {
   main { height: auto; grid-template-columns: 100%; grid-template-areas: 'head' 'space' 'foot' 'panel'; grid-template-rows: 56px max(390px, 56svh) auto auto; }
@@ -97,4 +119,19 @@ output { color: var(--accent); font-size: 18px; overflow-wrap: anywhere; }
   time { font-size: 13px; }
   aside { border: 0; border-top: 1px solid var(--line); padding: 18px; }
   .group { padding: 17px 0; }
+  .wide { top: 16px; right: 12px; padding: 7px 10px; font-size: 12px; }
+  .solar-label { font-size: 11px; padding: 2px 4px; }
+  .solar .legend { right: 56px; }
+}
+@media (max-width: 540px) {
+  .tool span { display: none; }
+  .tool { padding: 8px; }
+  header select { padding: 8px 2px; margin-left: auto; }
+  header { gap: 5px; padding-inline: 9px; }
+  header h1 { font-size: 14px; }
+  .brand { width: 22px; }
+  footer { padding-inline: 8px; gap: 5px; }
+  .play { font-size: 12px; }
+  .clock { max-width: 100%; }
+  time { overflow-wrap: anywhere; }
 }

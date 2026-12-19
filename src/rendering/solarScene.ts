@@ -1,0 +1,324 @@
+import * as T from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { auToMetres, G } from '../core/units'
+import type { StarBody } from '../data/j2000'
+import { add, sub, type Vec } from '../physics/gravity'
+import { SolarLab } from '../simulation/solar'
+import { corona, randomSource, surface } from './scene'
+
+const AU = auToMetres(1)
+const world = ([x,y,z]: Vec) => new T.Vector3(x,z,-y).divideScalar(AU)
+const physical = (v: T.Vector3): Vec => [v.x*AU, -v.z*AU, v.y*AU]
+
+// Instantaneous Kepler ellipses are guides, separate from integrated history.
+function ellipse(body: StarBody, centre: StarBody) {
+  const r = world(sub(body.positionM,centre.positionM))
+  const v = world(sub(body.velocityMps,centre.velocityMps))
+  const mu = G*(body.massKg + centre.massKg)/AU**3
+  const h = r.clone().cross(v)
+  if (!h.lengthSq() || !r.lengthSq()) return []
+  const e = v.clone().cross(h).divideScalar(mu).sub(r.clone().normalize())
+  const ecc = e.length()
+  if (ecc >= 1 - 1e-10) return []
+  const p = h.lengthSq()/mu
+  const x = ecc > 1e-10 ? e.normalize() : r.normalize()
+  const y = h.cross(x).normalize()
+  return Array.from({ length: 192 }, (_,i) => {
+    const angle = i*Math.PI/96
+    return x.clone().multiplyScalar(Math.cos(angle)).addScaledVector(y,Math.sin(angle))
+      .multiplyScalar(p/(1+ecc*Math.cos(angle)))
+  })
+}
+
+function createVisual(b: StarBody, scene: T.Scene, host: HTMLElement, sphere: T.SphereGeometry, select: () => void) {
+  const sun = b.template === 10
+  const map = sun ? surface(0) : b.template === 399 ? surface(1) : b.template === 599 ? surface(2) : null
+  const material = sun ? new T.MeshBasicMaterial({ map }) : new T.MeshPhongMaterial({
+    map, color: map ? 'white' : b.color, shininess: 7, emissive: b.color, emissiveIntensity: 0.075,
+  })
+  const mesh = new T.Mesh(sphere, material)
+  const halo = sun ? new T.Sprite(new T.SpriteMaterial({map: corona(), blending: T.AdditiveBlending, depthWrite: false})) : null
+  if (halo) { halo.scale.setScalar(12); mesh.add(halo) }
+  const ring = b.template === 699 ? new T.Mesh(new T.RingGeometry(1.28,2.1,60),
+    new T.MeshBasicMaterial({ color: b.color, transparent: true, opacity: 0.6, side: T.DoubleSide })) : null
+  if (ring) { ring.rotation.set(1.2,0.36,0); mesh.add(ring) }
+  const track = new T.LineLoop(new T.BufferGeometry(), new T.LineBasicMaterial({color: b.color, transparent:true, opacity: 0.32}))
+  const trail = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({color: b.color}))
+  trail.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(1025*3),3))
+  trail.frustumCulled = false
+  scene.add(mesh, track, trail)
+  const label = document.createElement('button')
+  label.textContent = b.name
+  label.className = 'solar-label'
+  label.style.color = b.color
+  label.onclick = select
+  host.append(label)
+  return { mesh, track, trail, label, screen: new T.Vector2(), radius: 0, visible: false,
+    dispose() {
+      label.remove()
+      scene.remove(mesh, track, trail)
+      mesh.material.dispose()
+      for (const obj of [track, trail, ring]) { obj?.geometry.dispose(); obj?.material.dispose() }
+      halo?.material.map?.dispose(); halo?.material.dispose(); map?.dispose()
+    },
+  }
+}
+
+export function mountSolar(host: HTMLElement, lab: SolarLab, update: () => void, failed: (v:boolean) => void) {
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
+  if (!context) return null
+  const renderer = new T.WebGLRenderer({ canvas, context, antialias: true, alpha: true })
+  host.prepend(canvas)
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera(43, 1, 1e-7, 1000)
+  const controls = new OrbitControls(camera,canvas)
+  controls.enablePan = false
+  controls.minDistance = 0.0001
+  controls.maxDistance = 500
+  const timer = new T.Timer()
+  timer.connect(document)
+  const light = new T.PointLight(0xfff5e2, 4, 0, 0)
+  scene.add(light, new T.AmbientLight(0xb4caff,0.85))
+  const random = randomSource()
+  const sky = new T.Points(new T.BufferGeometry().setFromPoints(Array.from({length: 9200}, () => {
+    return new T.Vector3().setFromSphericalCoords(700,Math.acos(2*random()-1),random()*Math.PI*2)
+  })), new T.PointsMaterial({ color: 0xc8ddff, size: 1.3, sizeAttenuation: false, transparent:true, opacity:0.72 }))
+  scene.add(sky)
+  const arrow = new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(),1,0x79e7d4)
+  const prediction = new T.Line(new T.BufferGeometry(),new T.LineDashedMaterial({ color: 0xffe9a9 }))
+  scene.add(arrow,prediction)
+  let previousPath: Vec[] | undefined
+  const visuals = new Map<number, ReturnType<typeof createVisual>>()
+  const smallSphere = new T.SphereGeometry(1,12,8)
+  const largeSphere = new T.SphereGeometry(1,40,24)
+  const originM = new T.Vector3()
+  const destinationM = new T.Vector3()
+  const previousOriginM = new T.Vector3()
+  const ray = new T.Raycaster()
+  const plane = new T.Plane(new T.Vector3(0,1,0))
+  const abort = new AbortController()
+  const opts = { signal: abort.signal }
+  const display = { enhanced: true, orbits: true, trails: true, labels: true, velocity: false }
+  let width = 1, height = 1, mode: 'inner'|'all'|'focus' = 'inner'
+  let targetDistance = 0, lastRevision = -1, lastDay = -1, orbitDay = -1, lastUI = 0
+  let placing: number | null = null
+  let drag: { id: number; start: T.Vector2; moved: boolean } | null = null
+  const local = (p: Vec) => world(sub(p,originM.toArray()))
+  function overview(all = false) {
+    lab.followId = null
+    mode = all ? 'all' : 'inner'
+    destinationM.set(0,0,0)
+    originM.copy(destinationM)
+    targetDistance = 0
+    const distance = (all ? 94 : 4.75) * Math.max(1, 1.04/camera.aspect)
+    camera.position.set(-0.13,0.87,0.47).setLength(distance)
+    controls.update()
+  }
+  function resize() {
+    width = Math.max(1, host.clientWidth); height = Math.max(1,host.clientHeight)
+    camera.aspect = width/height
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
+    renderer.setSize(width,height,false)
+    if (mode !== 'focus') overview(mode === 'all')
+  }
+  const observer = new ResizeObserver(resize)
+  observer.observe(host)
+  resize()
+  function focus(follow: boolean) {
+    const body = lab.selected
+    mode = 'focus'
+    lab.followId = follow ? body.id : null
+    destinationM.fromArray(body.positionM)
+    targetDistance = Math.max(body.radiusM/AU * 9, body.template === 301 || body.template === 399 ? 0.009 : 0.018)
+    if (!follow) originM.copy(destinationM)
+    update()
+  }
+  function select(id: number) {
+    lab.select(id)
+    if (lab.followId !== null) focus(true)
+    update()
+  }
+  function place(template: number | null) {
+    placing = template
+    canvas.style.cursor = template === null ? 'grab' : 'crosshair'
+    controls.enabled = template === null
+  }
+  function pointer(e: PointerEvent) {
+    const rect = canvas.getBoundingClientRect()
+    return new T.Vector2(e.clientX-rect.left,e.clientY-rect.top)
+  }
+  function pick(p: T.Vector2, skip?: number) {
+    let nearest = Infinity, id: number | undefined
+    for (const [key, item] of visuals) {
+      const d = item.screen.distanceTo(p)
+      if (key !== skip && item.visible && d <= Math.max(10,item.radius+3) && d < nearest) {
+        nearest = d; id = key
+      }
+    }
+    return id
+  }
+  function locate(p: T.Vector2, moving?: StarBody) {
+    const target = pick(p, moving?.id)
+    if (target !== undefined) return [...lab.find(target)!.positionM] as Vec
+    const centre = moving ?? lab.primary
+    const normal = camera.getWorldDirection(new T.Vector3())
+    if (Math.abs(normal.y) > 0.08) normal.set(0,1,0)
+    plane.setFromNormalAndCoplanarPoint(normal,local(centre.positionM))
+    ray.setFromCamera(new T.Vector2(2*p.x/width-1,1-2*p.y/height),camera)
+    const hit = ray.ray.intersectPlane(plane,new T.Vector3())
+    return hit ? add(physical(hit),originM.toArray()) : null
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !e.isPrimary) return
+    const p = pointer(e)
+    if (placing !== null) {
+      e.stopImmediatePropagation()
+      const pos = locate(p)
+      if (pos) { lab.insert(placing,pos); place(null); update() }
+      return
+    }
+    const id = pick(p)
+    if (id === undefined) return
+    e.stopImmediatePropagation()
+    select(id)
+    drag = { id, start:p, moved:false }
+    canvas.setPointerCapture(e.pointerId)
+  }, { ...opts, capture:true })
+  canvas.addEventListener('pointermove', e => {
+    if (!drag || !e.isPrimary || !lab.find(drag.id)) return
+    const p = pointer(e)
+    if (!drag.moved && p.distanceTo(drag.start) < 5) return
+    drag.moved = true
+    lab.playing = false
+    lab.followId = null
+    targetDistance = 0
+    destinationM.copy(originM)
+    const pos = locate(p, lab.selected)
+    if (pos) lab.move(pos)
+    update()
+  }, opts)
+  canvas.addEventListener('lostpointercapture', () => { drag = null }, opts)
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && placing !== null) { place(null); update() }
+  }, opts)
+  canvas.addEventListener('wheel', () => { targetDistance = 0 }, opts)
+  canvas.addEventListener('webglcontextlost', () => { lab.playing = false; failed(true) }, opts)
+  canvas.addEventListener('webglcontextrestored', () => failed(false), opts)
+
+  function draw() {
+    timer.update()
+    const dt = timer.getDelta()
+    lab.advance(dt)
+    const changed = lastRevision !== lab.revision
+    const redrawOrbits = changed || lab.days - orbitDay >= 3
+    const primary = lab.primary
+    if (lab.followId !== null) destinationM.fromArray(lab.selected.positionM)
+    const easing = 1 - Math.exp(-14*dt)
+    if (targetDistance > 0) {
+      if (lab.playing) originM.copy(destinationM)
+      else originM.lerp(destinationM, easing)
+      camera.position.setLength(T.MathUtils.lerp(camera.position.length(), targetDistance, easing))
+      if (Math.abs(camera.position.length()-targetDistance) < targetDistance*0.01) targetDistance = 0
+    } else originM.copy(destinationM)
+    const rebased = !originM.equals(previousOriginM)
+    previousOriginM.copy(originM)
+    controls.update()
+    camera.near = camera.position.length()*0.0001
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    const selected = lab.selected
+    arrow.position.copy(local(selected.positionM))
+    const velocity = world(selected.velocityMps)
+    arrow.visible = display.velocity && velocity.lengthSq() > 0
+    if (arrow.visible) {
+      const length = Math.min(0.28, velocity.length()*AU/150000)*camera.position.length()
+      arrow.setDirection(velocity.normalize())
+      arrow.setLength(length,0.13*length,0.06*length)
+    }
+    prediction.visible = lab.prediction.length > 1
+    if (prediction.visible) {
+      if (rebased || lab.prediction !== previousPath) {
+        prediction.geometry.dispose()
+        prediction.geometry = new T.BufferGeometry().setFromPoints(lab.prediction.map(local))
+        prediction.computeLineDistances()
+        previousPath = lab.prediction
+      }
+      prediction.material.dashSize = camera.position.length()*0.009
+      prediction.material.gapSize = camera.position.length()*0.005
+    }
+    sky.position.copy(camera.position)
+    light.position.copy(local((lab.find(10) ?? primary).positionM))
+    if (changed) for (const [id,item] of visuals) {
+      if (!lab.find(id)) { item.dispose(); visuals.delete(id) }
+    }
+    const occupied: T.Vector2[] = []
+    const ordered = [lab.selected, ...lab.bodies.filter(b => b.id !== lab.selectedId)]
+    for (const body of ordered) {
+      const { id } = body
+      let item = visuals.get(id)
+      if (!item) {
+        item = createVisual(body,scene,host,smallSphere,() => select(id))
+        visuals.set(id,item)
+      }
+      const { mesh, track, trail, label } = item
+      const position = local(body.positionM)
+      mesh.position.copy(position)
+      const ndc = position.clone().project(camera)
+      const distance = position.distanceTo(camera.position)
+      const pixels = height / (2*Math.tan(camera.fov*Math.PI/360)*distance)
+      const shrink = T.MathUtils.clamp(6 / camera.position.length(),0.45,1)
+      const minSize = (body.template === 10 ? 22 : Math.min(16, 5 + Math.sqrt(body.radiusM/1e6)*1.6))*shrink
+      const radius = Math.max(body.radiusM/AU,display.enhanced ? minSize/pixels : 0)
+      item.radius = radius*pixels
+      mesh.geometry = item.radius > 12 ? largeSphere : smallSphere
+      mesh.scale.setScalar(radius)
+      item.screen.set((ndc.x+1)*width/2,(1-ndc.y)*height/2)
+      item.visible = Math.abs(ndc.x)<1 && Math.abs(ndc.y)<1 && Math.abs(ndc.z)<1
+      const overlap = occupied.some(p => Math.abs(p.x-item!.screen.x)<76 && Math.abs(p.y-item!.screen.y)<35)
+      label.hidden = !display.labels || !item.visible || overlap
+      if (!label.hidden) {
+        occupied.push(item.screen)
+        label.style.left = `${Math.max(46,Math.min(width-46,item.screen.x))}px`
+        label.style.top = `${item.screen.y+item.radius+7}px`
+        label.classList.toggle('chosen', id === lab.selectedId)
+      }
+      const centre = body.template === 301 && lab.find(399) || primary
+      if (redrawOrbits || !track.geometry.hasAttribute('position')) {
+        const points = body === centre ? [] : ellipse(body,centre)
+        track.geometry.dispose()
+        track.geometry = new T.BufferGeometry().setFromPoints(points)
+      }
+      track.position.copy(local(centre.positionM))
+      track.material.opacity = id === lab.selectedId ? 0.78 : 0.26
+      track.visible = display.orbits && track.geometry.getAttribute('position').count > 0
+      const path = lab.history.get(id) ?? []
+      trail.visible = display.trails && path.length > 0
+      if (path.length && (changed || lastDay !== lab.days || rebased)) {
+        const attr = trail.geometry.getAttribute('position')
+        path.forEach((p,i) => attr.setXYZ(i,...local(p).toArray()))
+        attr.setXYZ(path.length,...position.toArray())
+        attr.needsUpdate = true
+        trail.geometry.setDrawRange(0,path.length+1)
+      }
+    }
+    lastRevision = lab.revision
+    if (redrawOrbits) orbitDay = lab.days
+    lastDay = lab.days
+    renderer.render(scene,camera)
+    if (changed || performance.now()-lastUI > 100) { lastUI = performance.now(); update() }
+  }
+  renderer.setAnimationLoop(draw)
+  return { overview, focus, select, display, place,
+    isPlacing: () => placing !== null,
+    zoom(factor: number) { targetDistance = 0; camera.position.multiplyScalar(factor); controls.update() },
+    dispose() {
+      renderer.setAnimationLoop(null); timer.dispose(); controls.dispose(); abort.abort(); observer.disconnect()
+      for (const item of visuals.values()) item.dispose()
+      smallSphere.dispose(); largeSphere.dispose()
+      arrow.dispose(); prediction.geometry.dispose(); prediction.material.dispose()
+      sky.geometry.dispose(); sky.material.dispose(); renderer.dispose(); canvas.remove()
+    },
+  }
+}

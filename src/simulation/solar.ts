@@ -14,9 +14,11 @@ export class SolarLab {
   playing = false
   rate = 7
   limited = false
+  actualRate = 0
   notice = ''
   error = ''
   revision = 0
+  prediction: Vec[] = []
   readonly history = new Map<number, Vec[]>()
   private serial = 0
   private ticks = 0
@@ -29,6 +31,7 @@ export class SolarLab {
   get primary() { return this.bodies.reduce((a,b) => a.massKg >= b.massKg ? a : b) }
   select(id: number) {
     if (!this.find(id)) return
+    this.prediction = []
     this.selectedId = id
     if (this.followId !== null) this.followId = id
   }
@@ -43,9 +46,29 @@ export class SolarLab {
   }
 
   private changed() {
+    this.prediction = []
     this.error = this.notice = ''
     this.limited = false
+    this.actualRate = 0
     this.revision++
+  }
+
+  forecast() {
+    this.playing = false
+    const copy = structuredClone(this.bodies)
+    const path = [copy.find(b => b.id === this.selectedId)!.positionM]
+    const hours = Math.min(720, Math.floor(100000 / copy.length**2))
+    for (let i = 0; i < hours; i++) {
+      try {
+        if (advanceSystem(copy, STEP).length) break
+      } catch (error) {
+        if (error instanceof RangeError) break
+        throw error
+      }
+      path.push(copy.find(b => b.id === this.selectedId)!.positionM)
+    }
+    this.prediction = path
+    return path
   }
 
   reset() {
@@ -111,9 +134,11 @@ export class SolarLab {
 
   advance(seconds: number) {
     if (!this.playing || seconds <= 0 || !Number.isFinite(seconds)) return
+    if (this.prediction.length) this.prediction = []
     const due = this.remainder + seconds * this.rate * DAY / STEP
     const budget = Math.min(128, Math.max(1, Math.floor(12000 / this.bodies.length**2)))
     const count = Math.min(budget, Math.floor(due + 1e-10))
+    const startTick = this.ticks
     this.limited = due >= budget + 1
     this.remainder = Math.max(0, due - Math.floor(due + 1e-10))
     for (let i = 0; i < count; i++) {
@@ -136,5 +161,6 @@ export class SolarLab {
         break
       }
     }
+    this.actualRate = (this.ticks - startTick) * STEP / DAY / seconds
   }
 }
