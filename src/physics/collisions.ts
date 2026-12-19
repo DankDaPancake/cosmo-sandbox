@@ -1,17 +1,28 @@
 import { G } from '../core/units'
 import type { StarBody } from '../data/j2000'
 import { accelerations, add, dot, norm, scale, sub } from './gravity'
+import { properties, strongestTide } from './astro'
+import { scatter, type FragmentBudget } from './fragments'
 
-interface Impact { survivor: number; removed: number; message: string }
+interface Impact { survivor: number; removed?: number; message: string; created?: number }
 
-function merge(state: StarBody[], i: number, j: number): Impact {
+function merge(state: StarBody[], i: number, j: number, budget?: FragmentBudget): Impact {
   const a = state[i]!, b = state[j]!
   const [keep, drop] = a.massKg >= b.massKg ? [a,b] : [b,a]
   const massKg = a.massKg + b.massKg
   const mix = (key: 'velocityMps' | 'positionM') => add(scale(a[key], a.massKg/massKg), scale(b[key], b.massKg/massKg))
-  state[i] = { ...keep, massKg, radiusM: Math.cbrt(a.radiusM**3 + b.radiusM**3),
+  const merged = { ...keep, massKg, radiusM: Math.cbrt(a.radiusM**3 + b.radiusM**3),
     positionM: mix('positionM'), velocityMps: mix('velocityMps') }
+  state[i] = merged
   state.splice(j, 1)
+  if (budget && !a.luminosityW && !b.luminosityW && !a.fractured && !b.fractured) {
+    const relative = sub(a.velocityMps,b.velocityMps)
+    const specificJkg = .5*(a.massKg/massKg)*(b.massKg/massKg)*dot(relative,relative)
+    const bindingJkg = .6*G*massKg/merged.radiusM
+    if (specificJkg > bindingJkg && scatter(state,merged,relative,Math.sqrt(2*specificJkg),budget)) {
+      return {survivor:keep.id,removed:drop.id,created:4,message:`${a.name} và ${b.name} va chạm, phân mảnh thành lõi và 4 mảnh vỡ.`}
+    }
+  }
   return { survivor: keep.id, removed: drop.id, message: `${drop.name} đã hợp nhất với ${keep.name}.` }
 }
 
@@ -41,7 +52,7 @@ function kick(state: StarBody[], half: number) {
   state.forEach((body, i) => { body.velocityMps = add(body.velocityMps, scale(acc[i]!, half)) })
 }
 
-function drift(state: StarBody[], seconds: number, impacts: Impact[]) {
+function drift(state: StarBody[], seconds: number, impacts: Impact[], budget?: FragmentBudget) {
   let remaining = seconds
   while (true) {
     const hit = contact(state, remaining)
@@ -49,7 +60,23 @@ function drift(state: StarBody[], seconds: number, impacts: Impact[]) {
     if (elapsed) for (const b of state) b.positionM = add(b.positionM, scale(b.velocityMps, elapsed))
     if (!hit) break
     remaining -= elapsed
-    impacts.push(merge(state, hit.i, hit.j))
+    impacts.push(merge(state, hit.i, hit.j,budget))
+  }
+}
+
+function disrupt(state:StarBody[], impacts:Impact[], budget:FragmentBudget) {
+  if (state.length+4 > budget.maxBodies || budget.serial+4 > budget.maxSerial) return
+  for (const body of state) {
+    if (body.luminosityW || body.fractured) continue
+    const tide = strongestTide(body,state)
+    // The fluid Roche approximation assumes a small satellite, not two peers.
+    if (!tide?.inside || tide.source.massKg < 10*body.massKg) continue
+    const axis = sub(body.positionM,tide.source.positionM)
+    if (scatter(state,body,axis,properties(body).escapeMps,budget)) {
+      impacts.push({survivor:body.id,created:4,message:`${body.name} bị xé vỡ do thủy triều từ ${tide.source.name}.`})
+      drift(state,0,impacts,budget)
+      return
+    }
   }
 }
 
@@ -64,17 +91,19 @@ function safeStep(state: StarBody[], remaining: number) {
   return h
 }
 
-export function advanceSystem(bodies: StarBody[], seconds: number, beforeCommit?: (next: StarBody[]) => void) {
+export function advanceSystem(bodies: StarBody[], seconds: number, beforeCommit?: (next: StarBody[]) => void, options?:FragmentBudget) {
   if (!Number.isFinite(seconds) || seconds <= 0) throw new RangeError('Bước tính không hợp lệ.')
   const state = bodies.map(b => ({ ...b }))
   const impacts: Impact[] = []
-  drift(state, 0, impacts)
+  const budget = options && {...options}
+  drift(state, 0, impacts,budget)
   let remaining = seconds
   for (let n = 0; remaining > 0; n++) {
     if (n >= 1024) throw new RangeError('Tiếp cận quá gần. Hãy kéo thiên thể ra xa hoặc đặt lại.')
+    if (budget) disrupt(state,impacts,budget)
     const h = safeStep(state, remaining)
     kick(state, h/2)
-    drift(state, h, impacts)
+    drift(state, h, impacts,budget)
     kick(state, h/2)
     remaining -= h
   }

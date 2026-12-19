@@ -8,6 +8,7 @@ export interface StarBody extends Body {
   color: string
   luminosityW: number
   albedo: number
+  fractured?: boolean
 }
 
 // JPL Horizons, JD 2451545.0 TDB, geometric states, SSB, ecliptic J2000.

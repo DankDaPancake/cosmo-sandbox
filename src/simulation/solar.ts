@@ -1,5 +1,6 @@
 import { auToMetres, G } from '../core/units'
 import { solarSystem, type StarBody } from '../data/j2000'
+import { instance } from '../data/catalog'
 import { advanceSystem } from '../physics/collisions'
 import { add, norm, scale, sub, type Vec } from '../physics/gravity'
 import { DAY } from './lab'
@@ -13,6 +14,7 @@ export class SolarLab {
   selectedId = 399
   followId: number | null = null
   playing = false
+  destruction = false
   rate = 7
   limited = false
   actualRate = 0
@@ -28,7 +30,7 @@ export class SolarLab {
   constructor() { this.record() }
   snapshot(): Snapshot {
     const {ticks,remainder,rate,serial,selectedId,bodies} = this
-    return decode({version:1,ticks,remainder,rate,serial,selectedId,bodies})
+    return decode({version:2,destruction:this.destruction,ticks,remainder,rate,serial,selectedId,bodies})
   }
 
   restore(value: unknown) {
@@ -38,6 +40,7 @@ export class SolarLab {
     this.ticks = state.ticks
     this.remainder = state.remainder
     this.rate = state.rate
+    this.destruction = state.destruction
     this.serial = state.serial
     this.selectedId = state.selectedId
     this.bodies = state.bodies
@@ -74,6 +77,17 @@ export class SolarLab {
     this.revision++
   }
 
+  private tick(bodies:StarBody[]) {
+    return advanceSystem(bodies,STEP,checkBounds,this.destruction ? {
+      serial:this.serial,maxSerial:MAX_SERIAL,maxBodies:MAX_BODIES,
+    } : undefined)
+  }
+
+  setDestruction(enabled:boolean) {
+    this.destruction = enabled
+    this.changed()
+  }
+
   forecast() {
     this.playing = false
     const copy = structuredClone(this.bodies)
@@ -81,7 +95,7 @@ export class SolarLab {
     const hours = Math.min(720, Math.floor(100000 / copy.length**2))
     for (let i = 0; i < hours; i++) {
       try {
-        if (this.ticks+i >= MAX_TICKS || advanceSystem(copy, STEP, checkBounds).length) break
+        if (this.ticks+i >= MAX_TICKS || this.tick(copy).length) break
       } catch (error) {
         if (error instanceof RangeError) break
         throw error
@@ -93,6 +107,7 @@ export class SolarLab {
   }
 
   reset() {
+    this.destruction = false
     this.bodies = solarSystem()
     this.selectedId = 399
     this.followId = null
@@ -103,11 +118,14 @@ export class SolarLab {
     this.changed()
   }
 
-  edit(massKg: number, radiusM: number, velocityMps: Vec) {
+  edit(massKg: number, radiusM: number, velocityMps: Vec, albedo = this.selected.albedo, luminosityW = this.selected.luminosityW) {
+    if (!(albedo >= 0 && albedo <= 1) || !(this.selected.luminosityW ? luminosityW > 0 && luminosityW <= 1e40 : luminosityW === 0)) {
+      throw new RangeError('Hệ số phản xạ phải từ 0 đến 1; công suất sao phải dương và không quá 10⁴⁰ W.')
+    }
     if (!(massKg >= 1 && massKg <= 1e33 && radiusM >= 1 && radiusM <= 1e11 && norm(velocityMps) <= 1e6)) {
       throw new RangeError('Kiểm tra khối lượng (1–10³³ kg), bán kính (0,001–10⁸ km) và tốc độ (≤ 1.000 km/s).')
     }
-    Object.assign(this.selected, { massKg, radiusM, velocityMps: [...velocityMps] })
+    Object.assign(this.selected, { massKg, radiusM, velocityMps: [...velocityMps],albedo,luminosityW })
     this.changed()
   }
 
@@ -123,7 +141,7 @@ export class SolarLab {
     checkBounds([body])
     this.serial++
     const id = 1000 + this.serial
-    this.bodies.push({ ...body, id, name: `${body.name.split(' · ')[0]} · ${this.serial}` })
+    this.bodies.push(instance(body,this.serial))
     this.select(id)
     this.changed()
   }
@@ -167,12 +185,13 @@ export class SolarLab {
     for (let i = 0; i < count; i++) {
       try {
         if (this.ticks >= MAX_TICKS) throw new RangeError('Đã đạt giới hạn thời gian mô phỏng.')
-        const impacts = advanceSystem(this.bodies, STEP, checkBounds)
+        const impacts = this.tick(this.bodies)
         this.ticks++
         for (const impact of impacts) {
           if (this.selectedId === impact.removed) this.selectedId = impact.survivor
           if (this.followId === impact.removed) this.followId = impact.survivor
-          this.history.delete(impact.removed)
+          this.serial += impact.created ?? 0
+          if (impact.removed !== undefined) this.history.delete(impact.removed)
           this.history.delete(impact.survivor)
           this.notice = impact.message
           this.revision++

@@ -29,7 +29,7 @@ test('invalid saves never overwrite the live experiment', () => {
   const lab = new SolarLab()
   const state = lab.snapshot()
   const b = state.bodies[0]!
-  for (const patch of [{version:2},{ticks:-1},{remainder:1},{rate:0},{selectedId:42},{bodies:[]},
+  for (const patch of [{version:3},{ticks:-1},{remainder:1},{rate:0},{selectedId:42},{bodies:[]},
     {bodies:[b,b]}, {bodies:Array(101).fill(b)},...[
       {template:44},{massKg:Infinity},{massKg:-1},{radiusM:0},{positionM:[1,2]},
       {velocityMps:[0,1,'2']},{velocityMps:[1e200,0,0]}, {id:1.5}, {id:1001},
