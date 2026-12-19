@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve, win32 } from 'node:path'
 
 const upstream = [
   'router', 'game-docs', 'prototype-fast', 'threejs-scene-setup',
@@ -25,9 +25,11 @@ for (const name of names) {
   }
 }
 const docs = readdirSync('docs', { recursive: true }).filter(p => p.endsWith('.md'))
-for (const file of ['AGENTS.md', ...docs.map(p => join('docs', p))]) {
+for (const file of ['README.md', 'AGENTS.md', ...docs.map(p => join('docs', p))]) {
   for (const [, path] of readFileSync(file, 'utf8').matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
-    if (!/^https?:/.test(path)) assert.ok(existsSync(resolve(dirname(file), path)), `${file}: ${path}`)
+    if (/^https?:/i.test(path)) continue
+    assert.ok(!win32.isAbsolute(path) && !/^file:/i.test(path), `${file}: absolute link ${path}`)
+    assert.ok(existsSync(resolve(dirname(file), path)), `${file}: ${path}`)
   }
 }
-console.log(`OK: ${upstream.length} GameDev + ${local.length} local skills, ${docs.length} documents and AGENTS.md`)
+console.log(`OK: ${upstream.length} GameDev + ${local.length} local skills, ${docs.length} documents, README.md and AGENTS.md`)

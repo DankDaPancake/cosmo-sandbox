@@ -4,9 +4,10 @@ export const EARTH_MASS_KG = 5.9722e24
 const METRES_PER_AU = 149_597_870_700
 
 export function auToMetres(distanceAu: number): number {
-  const metres = distanceAu * METRES_PER_AU
-  if (distanceAu < 0 || !Number.isFinite(metres)) {
-    throw new RangeError('Distance must be non-negative and finite in metres')
+  if (!Number.isFinite(distanceAu) || distanceAu < 0) {
+    throw new RangeError('Distance in AU must be finite and non-negative')
   }
+  const metres = distanceAu * METRES_PER_AU
+  if (!Number.isFinite(metres)) throw new RangeError('Distance in metres overflowed')
   return metres
 }

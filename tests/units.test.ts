@@ -11,6 +11,11 @@ test.each([-1, NaN, Infinity, Number.MAX_VALUE])('rejects invalid or overflowing
   expect(() => auToMetres(value)).toThrow(RangeError)
 })
 
+test('rejects a string from untyped data before arithmetic can coerce it', () => {
+  const distance = JSON.parse('"1"')
+  expect(() => auToMetres(distance)).toThrow(RangeError)
+})
+
 test('SI constants imply a Sun–Earth circular speed of about 29.8 km/s', () => {
   const speedMps = Math.sqrt(G * (SOLAR_MASS_KG + EARTH_MASS_KG) / auToMetres(1))
   expect(speedMps / 1000).toBeCloseTo(29.8, 1)
