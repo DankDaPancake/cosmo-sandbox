@@ -3,9 +3,10 @@ import { solarSystem, type StarBody } from '../data/j2000'
 import { advanceSystem } from '../physics/collisions'
 import { add, norm, scale, sub, type Vec } from '../physics/gravity'
 import { DAY } from './lab'
+import { decode, MAX_BODIES, type Snapshot } from './saves'
 
 const STEP = 3600
-export const MAX_BODIES = 100
+export { MAX_BODIES }
 
 export class SolarLab {
   bodies = solarSystem()
@@ -25,6 +26,25 @@ export class SolarLab {
   private remainder = 0
 
   constructor() { this.record() }
+  snapshot(): Snapshot {
+    const {ticks,remainder,rate,serial,selectedId,bodies} = this
+    return decode({version:1,ticks,remainder,rate,serial,selectedId,bodies})
+  }
+
+  restore(value: unknown) {
+    const state = decode(value)
+    this.playing = false
+    this.followId = null
+    this.ticks = state.ticks
+    this.remainder = state.remainder
+    this.rate = state.rate
+    this.serial = state.serial
+    this.selectedId = state.selectedId
+    this.bodies = state.bodies
+    this.history.clear()
+    this.record()
+    this.changed()
+  }
   find(id: number) { return this.bodies.find(b => b.id === id) }
   get selected() { return this.find(this.selectedId)! }
   get days() { return this.ticks * STEP / DAY }
